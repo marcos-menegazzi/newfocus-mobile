@@ -1,4 +1,8 @@
-#[cfg(any(target_os = "windows", target_os = "linux"))]
+mod comandos;
+mod db;
+
+use std::sync::Mutex;
+
 use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -18,7 +22,16 @@ pub fn run() {
     .plugin(tauri_plugin_http::init())
     .plugin(tauri_plugin_fs::init())
     .plugin(tauri_plugin_opener::init())
+    .invoke_handler(tauri::generate_handler![
+      comandos::db_query,
+      comandos::db_run,
+      comandos::db_execute,
+      comandos::db_batch,
+    ])
     .setup(|app| {
+      let caminho = app.path().app_data_dir()?.join("newfocus.db");
+      let conn = db::abrir(&caminho)?;
+      app.manage(db::Banco(Mutex::new(conn)));
       if cfg!(debug_assertions) {
         app.handle().plugin(
           tauri_plugin_log::Builder::default()
