@@ -4,6 +4,8 @@ import { abrirBanco, inserir, query } from '../test/sqlite'
 const gps = vi.hoisted(() => ({ getCurrentPosition: vi.fn() }))
 vi.mock('@capacitor/geolocation', () => ({ Geolocation: gps }))
 vi.mock('../db/connection', () => import('../test/sqlite'))
+const plataforma = vi.hoisted(() => ({ ehDesktop: vi.fn(() => false) }))
+vi.mock('../platform', () => plataforma)
 
 import { avisosCliente, checkIn, expandRecorrencia, incluirVisita, listarCompromissos, situacaoVisita } from './agenda'
 
@@ -57,6 +59,12 @@ describe('checkIn', () => {
     gps.getCurrentPosition.mockRejectedValue(new Error('sem gps'))
     await checkIn(alvo, atendimento)
     expect(await query('SELECT latitude, longitude, sincronizada FROM visitas')).toEqual([{ latitude: 0, longitude: 0, sincronizada: 'N' }])
+  })
+  it('no desktop registra com 0,0 sem consultar o GPS', async () => {
+    plataforma.ehDesktop.mockReturnValueOnce(true)
+    await checkIn(alvo, atendimento)
+    expect(gps.getCurrentPosition).not.toHaveBeenCalled()
+    expect(await query('SELECT latitude, longitude FROM visitas')).toEqual([{ latitude: 0, longitude: 0 }])
   })
   it('usa a data local, mesmo à noite', async () => {
     vi.useFakeTimers()

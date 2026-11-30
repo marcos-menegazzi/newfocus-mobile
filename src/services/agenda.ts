@@ -1,6 +1,7 @@
 import { Geolocation } from '@capacitor/geolocation'
 import { query, run } from '../db/connection'
 import { hojeISO, isoDate } from '../lib/periodo'
+import { ehDesktop } from '../platform'
 
 export interface Motivo {
   codigo: string
@@ -100,6 +101,8 @@ export async function temTitulos(clifor: number): Promise<boolean> {
 
 // Sem GPS ou sem permissão a visita é registrada mesmo assim, com 0,0.
 async function posicao(): Promise<{ latitude: number; longitude: number }> {
+  // No desktop não há GPS: grava 0,0 sem pedir permissão de localização, como o app Electron.
+  if (ehDesktop()) return { latitude: 0, longitude: 0 }
   try {
     const { coords } = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 5000, maximumAge: 3000 })
     return { latitude: coords.latitude, longitude: coords.longitude }

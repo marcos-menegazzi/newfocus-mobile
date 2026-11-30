@@ -5,6 +5,7 @@ import { limparAparelho } from '../services/sair'
 import { usePedidoStore } from './pedido'
 import { useSyncStore } from './sync'
 import { VERSAO_COMPILACAO } from '../lib/appInfo'
+import { ehDesktop } from '../platform'
 import type { LoginInput, LoginResult, Usuario } from '../types'
 
 export function parseLogin(doc: Document): LoginResult | null {
@@ -42,6 +43,8 @@ export function prodsincInicial(sincprod: string | null | undefined): 'S' | 'N' 
   return sincprod === 'S' ? 'N' : 'S'
 }
 
+export const OS_NO_DESKTOP = 'O módulo de OS não está disponível na versão desktop. Use o aplicativo no celular.'
+
 export const useAuthStore = defineStore('auth', {
   state: () => ({
     usuario: null as Usuario | null,
@@ -67,6 +70,8 @@ export const useAuthStore = defineStore('auth', {
 
       const r = parseLogin(doc)
       if (!r) throw new Error(mensagemLogin(doc))
+      // O desktop é só para pedidos: o módulo de OS (fotos, despesas) fica no celular.
+      if (ehDesktop() && r.snos === 'S') throw new Error(OS_NO_DESKTOP)
 
       const usuario: Usuario = {
         codlic: parseFloat(input.licenciada),

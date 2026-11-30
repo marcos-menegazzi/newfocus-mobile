@@ -1,4 +1,5 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { ehDesktop } from '../platform'
 
 // Menor que isso é barra do navegador aparecendo ou sumindo, não teclado.
 const MINIMO = 150
@@ -6,6 +7,8 @@ const MINIMO = 150
 /** `true` enquanto o teclado do aparelho ocupa parte da tela. */
 export function useTeclado() {
   const aberto = ref(false)
+  // No desktop não há teclado virtual: diminuir a janela não pode esconder a barra.
+  if (ehDesktop()) return { tecladoAberto: aberto }
   let largura = 0
   let altura = 0
 
