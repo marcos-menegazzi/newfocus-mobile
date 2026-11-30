@@ -6,11 +6,14 @@ import { SplashScreen } from '@capacitor/splash-screen'
 import { defineCustomElements as jeepSqlite } from 'jeep-sqlite/loader'
 import App from './App.vue'
 import { ehDesktop } from './platform'
+import { bloquearMenuContexto } from './platform/menuContexto'
 import router from './router'
 import './style.css'
 
 // No desktop o banco é o SQLite do Tauri: o jeep-sqlite (banco no navegador) não é usado.
 if (!ehDesktop()) jeepSqlite(window)
+
+if (ehDesktop()) bloquearMenuContexto()
 
 const app = createApp(App)
 app.use(createPinia())
