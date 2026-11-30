@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppShell from '../components/AppShell.vue'
 import Icon from '../components/Icon.vue'
+import AvisoImportacao from '../components/AvisoImportacao.vue'
 import Meter from '../components/Meter.vue'
 import StatusChip from '../components/StatusChip.vue'
 import EmptyState from '../components/EmptyState.vue'
@@ -105,6 +106,7 @@ useAoVoltar(carregar)
 <template>
   <AppShell title="Início">
     <div class="page">
+      <AvisoImportacao />
       <!-- Muitos vendedores recebem o aparelho já logado: usuário e versão ficam à vista. -->
       <section class="panel overflow-hidden" aria-label="Conta e sincronização">
         <div class="flex items-center gap-3 px-4 py-3">

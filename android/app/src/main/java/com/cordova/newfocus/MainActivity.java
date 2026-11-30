@@ -10,6 +10,8 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Plugins locais precisam ser registrados antes do super.onCreate (criação da bridge).
+        registerPlugin(BancoAntigoPlugin.class);
         super.onCreate(savedInstanceState);
         pintarFaixaDaBarraDeStatus();
     }

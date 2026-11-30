@@ -6,7 +6,15 @@ import {
 } from '@capacitor-community/sqlite'
 import { DB_NAME, SCHEMA_SQL, TABLES } from './schema'
 import { VERSAO_COMPILACAO } from '../lib/appInfo'
-import { importLegacyDatabase, legacyDatabasePendente } from './legacy'
+import {
+  decidirRecuperacao,
+  descartarLegacy,
+  importLegacyDatabase,
+  legacyDatabasePendente,
+  legacyTemPendencias,
+  registrarDiagnostico,
+} from './legacy'
+import { PENDENCIAS } from './pendencias'
 import { parseTable, upgradeSchema } from './upgrade'
 import { ehDesktop } from '../platform'
 import { abrirDesktop, executeDesktop, queryDesktop, runBatchDesktop, runDesktop } from './desktop'
@@ -71,19 +79,68 @@ async function bancoVazio(d: SQLiteDBConnection): Promise<boolean> {
   return true
 }
 
+async function temPendencias(d: SQLiteDBConnection): Promise<boolean> {
+  for (const p of PENDENCIAS) {
+    const r = await d.query(`SELECT 1 ${p.de} LIMIT 1`)
+    if ((r.values ?? []).length > 0) return true
+  }
+  return false
+}
+
+async function maiorNumped(d: SQLiteDBConnection): Promise<number> {
+  const r = await d.query('SELECT MAX(numped) AS n FROM numped')
+  return Number((r.values ?? [])[0]?.n) || 0
+}
+
+/**
+ * O banco trazido do app antigo pode ter numeração de pedido anterior à usada neste banco
+ * (pedidos já feitos e enviados depois de uma importação que falhou): nunca volta atrás.
+ */
+async function manterNumeracao(d: SQLiteDBConnection, minimo: number): Promise<void> {
+  if (minimo <= (await maiorNumped(d))) return
+  const r = await d.query('SELECT 1 FROM numped LIMIT 1')
+  if ((r.values ?? []).length > 0) await d.run('UPDATE numped SET numped = ?', [minimo])
+  else await d.run('INSERT INTO numped(numped) VALUES (?)', [minimo])
+}
+
+/**
+ * Uma importação anterior falhou (ex.: Android 12 antes do plugin BancoAntigo) e o app seguiu
+ * com um banco próprio: sem isto os pedidos do app antigo nunca mais seriam trazidos.
+ * A decisão de substituir ou não está em `decidirRecuperacao`.
+ */
+async function recuperarLegacy(conn: SQLiteConnection, d: SQLiteDBConnection): Promise<SQLiteDBConnection> {
+  const atual = { vazio: await bancoVazio(d), pendente: await temPendencias(d) }
+  const decisao = decidirRecuperacao(atual, await legacyTemPendencias())
+
+  if (decisao === 'descartar') {
+    await descartarLegacy('O banco do app antigo não tinha nada pendente de envio; ficou guardado como backup.')
+    return d
+  }
+  if (decisao === 'conflito') {
+    registrarDiagnostico({
+      resultado: 'conflito',
+      mensagem:
+        'O app antigo deixou pedidos, clientes ou visitas não enviados, e este aparelho também tem dados não ' +
+        'enviados. Nada foi alterado: sincronize e entre em contato com o suporte para recuperar os do app antigo.',
+    })
+    return d
+  }
+
+  const numped = await maiorNumped(d)
+  await conn.closeConnection(DB_NAME, false)
+  const importou = await importLegacyDatabase({ substituir: true })
+  const novo = await abrir(conn)
+  if (importou) await manterNumeracao(novo, numped)
+  return novo
+}
+
 async function doInitDb(): Promise<void> {
   const conn = await connection()
   // Instalado por cima do app Cordova antigo: traz o banco dele antes da primeira conexão.
   const imported = await importLegacyDatabase()
 
   let d = await abrir(conn)
-  // Uma importação anterior falhou e o app seguiu com um banco vazio: sem isso os pedidos
-  // do app antigo nunca mais seriam trazidos. Tenta de novo, substituindo o banco vazio.
-  if (!imported && (await legacyDatabasePendente()) && (await bancoVazio(d))) {
-    await conn.closeConnection(DB_NAME, false)
-    await importLegacyDatabase({ substituir: true })
-    d = await abrir(conn)
-  }
+  if (!imported && (await legacyDatabasePendente())) d = await recuperarLegacy(conn, d)
   // A versão gravada é a enviada na validação da sincronização: passa a ser a desta
   // compilação também para quem já estava logado (no app antigo ou numa versão anterior).
   await d.run('UPDATE usuario SET versao = ?', [VERSAO_COMPILACAO])

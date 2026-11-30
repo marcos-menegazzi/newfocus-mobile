@@ -4,6 +4,7 @@ import { useAuthStore } from '../stores/auth'
 import { run } from '../db/connection'
 import AppShell from '../components/AppShell.vue'
 import FieldError from '../components/FieldError.vue'
+import AvisoImportacao from '../components/AvisoImportacao.vue'
 import { useToast } from '../composables/useToast'
 import { APP_VERSION, buildDateLabel } from '../lib/appInfo'
 
@@ -70,6 +71,7 @@ async function save() {
           <dt class="text-ink-500">Versão no servidor</dt>
           <dd class="font-medium tabular-nums">{{ auth.usuario?.versao }}</dd>
         </div>
+        <AvisoImportacao detalhado />
       </dl>
     </div>
   </AppShell>

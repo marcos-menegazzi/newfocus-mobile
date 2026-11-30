@@ -2,6 +2,7 @@
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Icon from '../components/Icon.vue'
+import AvisoImportacao from '../components/AvisoImportacao.vue'
 import Logo from '../components/Logo.vue'
 import { useAuthStore } from '../stores/auth'
 
@@ -42,6 +43,8 @@ async function submit() {
     </div>
 
     <form class="flex-1 w-full max-w-md mx-auto px-6 pt-2 safe-bottom [--pad-bottom:2rem] space-y-6" @submit.prevent="submit">
+      <AvisoImportacao />
+
       <fieldset class="space-y-4">
         <legend class="section-title mb-3">Conexão com a empresa</legend>
         <label class="block">

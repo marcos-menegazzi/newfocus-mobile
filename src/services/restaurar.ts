@@ -1,19 +1,10 @@
 import { query, resetDb } from '../db/connection'
-
-async function existe(sql: string): Promise<boolean> {
-  return (await query(`${sql} LIMIT 1`)).length > 0
-}
+import { PENDENCIAS } from '../db/pendencias'
 
 /** Motivo que impede apagar os dados do aparelho, ou null. */
 export async function pendenciasRestauracao(): Promise<string | null> {
-  if (await existe("SELECT 1 FROM clifor WHERE enviado IS NULL OR enviado <> 'S'")) {
-    return 'Clientes pendentes de sincronização, impossível restaurar.'
-  }
-  if (await existe("SELECT 1 FROM ped WHERE status IN ('F', 'A')")) {
-    return 'Pedidos abertos ou pendentes de sincronização, impossível restaurar.'
-  }
-  if (await existe("SELECT 1 FROM visitas WHERE sincronizada IS NULL OR sincronizada <> 'S'")) {
-    return 'Visitas pendentes de sincronização, impossível restaurar.'
+  for (const p of PENDENCIAS) {
+    if ((await query(`SELECT 1 ${p.de} LIMIT 1`)).length > 0) return `${p.motivo}, impossível restaurar.`
   }
   return null
 }
