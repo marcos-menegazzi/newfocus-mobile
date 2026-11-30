@@ -28,3 +28,6 @@ keystores/
 
 # Tauri
 src-tauri/target
+
+# Instaladores desktop gerados pelo Docker
+dist-desktop/

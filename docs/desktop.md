@@ -32,7 +32,17 @@ cargo test --manifest-path src-tauri/Cargo.toml   # testes do banco em Rust
 
 O `desktop:dev` precisa da porta 5173 livre: feche outro `npm run dev` antes.
 
-O instalador do Windows (NSIS, x64) é gerado no próprio Windows ou pelo GitHub Actions: workflow **Desktop (Tauri)**, por execução manual ou por tag `desktop-v*`. O Linux gera `.deb` e AppImage.
+### Instaladores pelo Docker (.deb e .exe)
+
+```bash
+scripts/build-desktop-docker.sh   # gera dist-desktop/NewFocus_<versão>_amd64.deb e NewFocus_<versão>_x64-setup.exe
+```
+
+- O `.deb` é compilado no Ubuntu 22.04 e roda no 22.04 ou mais novo (e no Debian 12).
+- O `.exe` sai por compilação cruzada (`cargo-xwin` + NSIS) no Ubuntu 24.04, porque o instalador do Tauri exige o NSIS 3.09 ou mais novo.
+- Na primeira vez, o `cargo-xwin` baixa o CRT e o SDK do Windows da Microsoft. O download fica no volume `newfocus-xwin`, e as dependências do Rust e do npm também ficam em volumes, então os builds seguintes são rápidos.
+
+Outras opções: o instalador do Windows também pode ser gerado no próprio Windows ou pelo GitHub Actions (workflow **Desktop (Tauri)**, por execução manual ou por tag `desktop-v*`). O `npm run desktop:build` no Linux gera `.deb` e AppImage.
 
 ## Onde ficam os dados
 
