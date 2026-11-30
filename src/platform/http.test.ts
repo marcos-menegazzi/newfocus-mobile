@@ -69,6 +69,61 @@ it('no desktop o tempo de leitura do SOAP (120 s) não corta a requisição em 6
   await expect(pendente).rejects.toThrow(/timed? ?out/i)
 })
 
+/**
+ * fetch do plugin que responde com o corpo em pedaços, um a cada `intervalo` ms (relógio
+ * falso). Como o plugin real, abortar cancela a requisição e o corpo termina com erro.
+ */
+function respostaEmPedacos(pedacos: string[], intervalo: number) {
+  tauriFetch.mockImplementation(async (_url: string, init: { signal: AbortSignal }) => {
+  const codificador = new TextEncoder()
+  let i = 0
+  let terminou = false
+  const corpo = new ReadableStream<Uint8Array>({
+    start(controle) {
+      init.signal.addEventListener('abort', () => {
+        if (!terminou) controle.error(new DOMException('aborted', 'AbortError'))
+        terminou = true
+      })
+    },
+    pull(controle) {
+      return new Promise<void>((ok) => {
+        setTimeout(() => {
+          if (terminou) return ok()
+          if (i < pedacos.length) controle.enqueue(codificador.encode(pedacos[i++]))
+          else {
+            terminou = true
+            controle.close()
+          }
+          ok()
+        }, i < pedacos.length ? intervalo : 0)
+      })
+    },
+  })
+  return new Response(corpo, { status: 200, headers: { 'content-type': 'text/xml' } })
+  })
+}
+
+it('no desktop o tempo de leitura vale por ociosidade, como no celular: download lento mas contínuo termina', async () => {
+  vi.useFakeTimers()
+  respostaEmPedacos(['<a>', 'Joaçaba', '</a>'], 60000)
+  const pendente = http.post({ url: 'https://srv/ws', data: '<x/>', readTimeout: 120000 })
+  await vi.advanceTimersByTimeAsync(200000)
+  await expect(pendente).resolves.toMatchObject({ status: 200, data: '<a>Joaçaba</a>' })
+})
+
+it('no desktop corpo que para de chegar por mais que o readTimeout dá timeout', async () => {
+  vi.useFakeTimers()
+  // Um pedaço e depois nada: o próximo só viria em 10 min.
+  respostaEmPedacos(['<a>', '</a>'], 600000)
+  const pendente = http.post({ url: 'https://srv/ws', data: '<x/>', readTimeout: 120000 })
+  const resultado = vi.fn()
+  pendente.then(resultado, resultado)
+  await vi.advanceTimersByTimeAsync(119000)
+  expect(resultado).not.toHaveBeenCalled()
+  await vi.advanceTimersByTimeAsync(2000)
+  await expect(pendente).rejects.toThrow(/timed? ?out/i)
+})
+
 it('no desktop sem readTimeout espera até 120 s', async () => {
   vi.useFakeTimers()
   fetchPendurado()
@@ -81,9 +136,19 @@ it('no desktop sem readTimeout espera até 120 s', async () => {
   await expect(pendente).rejects.toThrow(/timed? ?out/i)
 })
 
-it('no desktop erro de rede chega como erro', async () => {
-  tauriFetch.mockRejectedValue(new Error('error sending request'))
-  await expect(http.get({ url: 'https://srv/x' })).rejects.toThrow('error sending request')
+it('no desktop falha de conexão (o plugin rejeita com texto) vira Error com mensagem em português', async () => {
+  // O plugin HTTP do Tauri rejeita com a string do erro do Rust, não com um Error.
+  tauriFetch.mockRejectedValue('error sending request for url (https://srv/x)')
+  const erro = await http.get({ url: 'https://srv/x' }).catch((e) => e)
+  expect(erro).toBeInstanceOf(Error)
+  expect(erro.message).toBe('Não foi possível conectar ao servidor. Confira o endereço do servidor e a conexão com a internet.')
+})
+
+it('no desktop URL fora do escopo também vira Error', async () => {
+  tauriFetch.mockRejectedValue('url not allowed on the configured scope: http://srv/x')
+  const erro = await http.get({ url: 'http://srv/x' }).catch((e) => e)
+  expect(erro).toBeInstanceOf(Error)
+  expect(erro.message).toMatch(/^Não foi possível conectar ao servidor/)
 })
 
 it('fora do desktop delega ao CapacitorHttp com o mesmo objeto', async () => {

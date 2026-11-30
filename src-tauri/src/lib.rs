@@ -29,7 +29,9 @@ pub fn run() {
       comandos::db_batch,
     ])
     .setup(|app| {
-      let caminho = app.path().app_data_dir()?.join("newfocus.db");
+      // Pasta local (no Windows, %LOCALAPPDATA%): o SQLite em WAL não funciona em perfil
+      // móvel redirecionado para a rede, e o Roaming copiaria o banco a cada logoff.
+      let caminho = app.path().app_local_data_dir()?.join("newfocus.db");
       let conn = db::abrir(&caminho)?;
       app.manage(db::Banco(Mutex::new(conn)));
       if cfg!(debug_assertions) {

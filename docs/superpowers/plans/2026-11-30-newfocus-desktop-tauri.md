@@ -446,7 +446,7 @@ git commit -m "Layout responsivo para tela larga"
 - [ ] **Step 2: Escrever `docs/desktop.md`** com:
   - pré-requisitos (Rust stable, Node 22; no Linux, os pacotes acima)
   - comandos `npm run desktop:dev` e `npm run desktop:build`
-  - onde ficam os dados (Linux `~/.local/share/br.com.newfocus.desktop/`, Windows `%APPDATA%\br.com.newfocus.desktop\`)
+  - onde ficam os dados (Linux `~/.local/share/br.com.newfocus.desktop/`, Windows `%LOCALAPPDATA%\br.com.newfocus.desktop\`)
   - **orientação de migração:** sincronizar todos os pedidos no app Electron antes de instalar o novo, porque os dados do app antigo não são importados
   - aviso do SmartScreen enquanto o instalador não for assinado
 

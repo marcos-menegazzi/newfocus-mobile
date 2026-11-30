@@ -56,3 +56,17 @@ it('abrir cria o schema e grava a versão desta compilação', async () => {
   expect(invoke.mock.calls[0]).toEqual(['db_execute', { sql: SCHEMA_SQL }])
   expect(invoke.mock.calls.at(-1)).toEqual(['db_run', { sql: 'UPDATE usuario SET versao = ?', values: [VERSAO_COMPILACAO] }])
 })
+
+it('erro do SQLite (texto vindo do Rust) chega como Error com a mesma mensagem', async () => {
+  invoke.mockRejectedValue('no such table: nao_existe')
+  for (const chamada of [
+    () => queryDesktop('SELECT * FROM nao_existe'),
+    () => runDesktop('DELETE FROM nao_existe'),
+    () => executeDesktop('DELETE FROM nao_existe'),
+    () => runBatchDesktop([{ statement: 'DELETE FROM nao_existe', values: [] }]),
+  ]) {
+    const erro = await chamada().catch((e) => e)
+    expect(erro).toBeInstanceOf(Error)
+    expect(erro.message).toBe('no such table: nao_existe')
+  }
+})

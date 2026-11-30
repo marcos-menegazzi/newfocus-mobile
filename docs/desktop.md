@@ -38,7 +38,7 @@ O instalador do Windows (NSIS, x64) é gerado no próprio Windows ou pelo GitHub
 
 | | Linux | Windows |
 |---|---|---|
-| Banco (`newfocus.db`) | `~/.local/share/br.com.newfocus.desktop/` | `%APPDATA%\br.com.newfocus.desktop\` |
+| Banco (`newfocus.db`) | `~/.local/share/br.com.newfocus.desktop/` | `%LOCALAPPDATA%\br.com.newfocus.desktop\` |
 | PDFs gerados | `~/.cache/br.com.newfocus.desktop/pdf/` | `%LOCALAPPDATA%\br.com.newfocus.desktop\pdf\` |
 
 Sair da conta apaga o banco e os PDFs.
