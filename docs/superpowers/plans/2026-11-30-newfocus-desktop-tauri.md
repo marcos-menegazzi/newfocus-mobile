@@ -29,7 +29,7 @@
 2. **Reimprimir com o PDF aberto no Windows:** o leitor de PDF trava o arquivo. Gravar de novo `pedido123.pdf` falharia, então cada impressão usa um nome único. Teste na Task 5.
 3. **Ida e volta de valores no SQLite:** acentos (`Joaçaba`), `NULL`, inteiros grandes (códigos `DOUBLE(10,0)`) e decimais precisam voltar com o tipo que o JS espera. Um lote da sincronização que falhe no meio não pode deixar metade gravada. Testes na Task 2.
 4. **Pedido longo:** 80+ itens ou observação longa precisam quebrar página em A4 e repetir o cabeçalho da tabela. O Electron original transbordava. Teste na Task 6.
-5. **Servidor do cliente em host/porta arbitrários:** o SOAP força `https://` e o host é digitado pelo usuário, possivelmente com porta (`servidor:8443`). O escopo do `plugin-http` tem que aceitar qualquer host https. Verificação manual na Task 8.
+5. **Servidor do cliente em host/porta arbitrários:** o SOAP força `https://` e o host é digitado pelo usuário, possivelmente com porta (`servidor:8443`). O escopo do `plugin-http` tem que aceitar qualquer host https. Verificação manual na Task 9.
 
 ---
 
@@ -383,13 +383,59 @@ git commit -m "Desktop: bloqueia OS, sem GPS e sem detecção de teclado"
 
 ---
 
-### Task 8: Build Windows/Linux, CI e documentação
+### Task 8: Layout responsivo para tela larga
+
+**Files:**
+- Create: `src/composables/useTelaLarga.ts`, `src/composables/useTelaLarga.test.ts`
+- Modify: `src/components/AppShell.vue`, `src/components/AppShell.test.ts`, `src/components/Sidebar.vue`, `src/components/BottomNav.vue`, `src/style.css`, mais as telas que a revisão visual (Step 6) apontar
+
+**Interfaces:**
+- Produces:
+  - `LARGURA_LARGA = 1024`
+  - `useTelaLarga(): { telaLarga: Readonly<Ref<boolean>> }`, em `src/composables/useTelaLarga.ts`. Usa `matchMedia('(min-width: 1024px)')`, acompanha o evento `change` e devolve `false` quando não há `matchMedia`.
+  - Prop `fixo?: boolean` em `Sidebar.vue`.
+
+Comportamento com `telaLarga`:
+- O `AppShell` sempre renderiza `<Sidebar fixo />`, inclusive nas telas com `back`, e nunca renderiza a `BottomNav`.
+- O conteúdo ganha `padding-left` igual à largura do menu (272 px). Cabeçalho, `main` e rodapé passam de `max-w-2xl` para `max-w-4xl`.
+- O `Sidebar` com `fixo` fica à esquerda, sempre visível. Não tem backdrop nem botão "Fechar menu", não é `inert`, usa `<aside aria-label="Menu">` sem `role="dialog"`/`aria-modal` e não registra overlay.
+- Sem `telaLarga`, tudo fica como hoje.
+
+Hover: em `style.css`, cada classe com `active:bg-*`/`active:text-*` (`btn-*`, `icon-btn`, `.app-bar .icon-btn`, `.app-bar .btn-secondary`, `link`, `list-row`) ganha o `hover:` equivalente com a mesma cor. Os itens do Sidebar ganham `hover:bg-brand-500` quando não são a tela atual. O `hover:` do Tailwind 4 só se aplica em dispositivos com mouse, então o toque não muda.
+
+- [ ] **Step 1: Escrever os testes que falham.**
+  - `useTelaLarga.test.ts`: com `matchMedia` mockado devolvendo `matches: true`, `telaLarga` é `true`; depois de disparar `change` com `matches: false`, vira `false`; sem `window.matchMedia`, é `false`.
+  - `AppShell.test.ts` (o `montar` ganha parâmetros `back` e `larga`, com `matchMedia` mockado):
+    - larga e `back: true`: existe `aside[aria-label="Menu"]`, não existe botão `Fechar menu` nem `[role="dialog"]`, e não existe `nav[aria-label="Principal"]`
+    - larga e `back: false`: também sem `nav[aria-label="Principal"]`
+    - estreita e `back: false`: existe `nav[aria-label="Principal"]`, como hoje
+
+- [ ] **Step 2: Rodar os testes.** `npx vitest run src/composables/useTelaLarga.test.ts src/components/AppShell.test.ts`. Esperado: FAIL nos casos novos.
+
+- [ ] **Step 3: Implementar** `useTelaLarga`, as mudanças no `AppShell` e o modo `fixo` do `Sidebar`.
+
+- [ ] **Step 4: Rodar os testes de novo.** Esperado: PASS, e `npm test` inteiro passa.
+
+- [ ] **Step 5: Adicionar os estados de hover** em `style.css` e nos itens do `Sidebar`.
+
+- [ ] **Step 6: Revisão visual.** Com `npm run dev` e o Playwright em 1280×800 e em 390×844, conferir: login, início, clientes, cadastro de cliente, produtos, pedidos, novo pedido (com itens e com a folha de item aberta), agenda, metas e sincronizar. Em 390×844 nada pode mudar em relação à `main`. Em 1280×800, corrigir o que ficar quebrado ou esticado demais com classes `lg:` na própria tela (ex.: formulário em duas colunas com `lg:grid lg:grid-cols-2 lg:gap-x-4`). Registrar no ledger cada tela alterada.
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add src/composables/useTelaLarga.ts src/composables/useTelaLarga.test.ts src/components src/style.css src/views
+git commit -m "Layout responsivo para tela larga"
+```
+
+---
+
+### Task 9: Build Windows/Linux, CI e documentação
 
 **Files:**
 - Create: `.github/workflows/desktop.yml`, `docs/desktop.md`
 
 **Interfaces:**
-- Consumes: tudo das Tasks 1–7.
+- Consumes: tudo das Tasks 1–8.
 
 - [ ] **Step 1: Criar `.github/workflows/desktop.yml`**, disparado por `workflow_dispatch` e por push de tag `desktop-v*`, com matriz:
   - `windows-latest`: `npx tauri build --bundles nsis`
@@ -416,6 +462,7 @@ git commit -m "Desktop: bloqueia OS, sem GPS e sem detecção de teclado"
   - abrir o app duas vezes: foca a mesma janela
   - sair da conta: `~/.cache/br.com.newfocus.desktop/pdf` some e o banco volta vazio
   - login de usuário OS mostra a mensagem `OS_NO_DESKTOP`
+  - janela maximizada: menu lateral fixo, sem barra inferior; reduzida para menos de 1024 px: volta o layout do celular
 
 - [ ] **Step 4: Teste de fumaça no Windows 10/11 x64.** Com o instalador NSIS do artefato do CI, repetir a lista do Step 3.
 

@@ -33,6 +33,7 @@ As tabelas `regiao` e `sucata_cliente` e as features recentes do desktop (saldo 
 3. **Desktop só para pedidos.** Login de usuário OS é recusado com mensagem. Câmera e o módulo OS ficam fora do desktop.
 4. **Windows 10/11 64-bit** (instalador NSIS x64, WebView2 evergreen por bootstrapper) e **Linux x64** (`.deb` + AppImage).
 5. **Geolocalização desligada no desktop**: grava `0,0` sem pedir permissão, como o original.
+6. **Layout responsivo para tela larga** (≥ 1024 px, decidido pela largura e não pela plataforma): menu lateral fixo à esquerda em todas as telas, sem barra inferior, conteúdo até `max-w-4xl`, estados de hover para mouse e revisão visual das telas principais em 1280×800. Abaixo de 1024 px nada muda.
 
 ## Plugins Capacitor no desktop
 
@@ -57,6 +58,5 @@ No Tauri, `Capacitor.isNativePlatform()` é `false` e `getPlatform()` é `'web'`
 
 ## Fora do escopo
 
-- Layout de tela larga. O app abre como a coluna central do mobile (`max-w-2xl`).
 - Auto-update, assinatura de código no Windows (sem ela o SmartScreen avisa na primeira execução) e macOS.
 - Importação do banco WebSQL do Electron.
