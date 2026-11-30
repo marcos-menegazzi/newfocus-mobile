@@ -1,4 +1,4 @@
-import { CapacitorHttp } from '@capacitor/core'
+import { http } from '../../platform/http'
 import { call } from './context'
 import { childText } from './helpers'
 import { run } from '../../db/connection'
@@ -11,7 +11,7 @@ const SERVIDOR_OCUPADO = 'Servidor Ocupado, aguarde 1 minuto e tente novamente.'
 /** Na virada da hora o servidor não atende. Se a API de horário falhar, segue adiante. */
 export async function servidorOcupado(): Promise<boolean> {
   try {
-    const tz = await CapacitorHttp.get({
+    const tz = await http.get({
       url: 'https://pix.voltplus.com.br/api/timezone',
       headers: { Authorization: `Bearer ${TZ_TOKEN}` },
       connectTimeout: 10000,

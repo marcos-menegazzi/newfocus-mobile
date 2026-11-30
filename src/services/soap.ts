@@ -1,4 +1,4 @@
-import { CapacitorHttp } from '@capacitor/core'
+import { http } from '../platform/http'
 
 export const WS_PATH = '/NewAgeWebServiceSetup/EASWebService.asmx?op=executarComando'
 
@@ -59,7 +59,7 @@ export async function soapCommand(opts: SoapCommandOptions): Promise<Document> {
 
   let res
   try {
-    res = await CapacitorHttp.post({
+    res = await http.post({
       url,
       headers: { 'Content-Type': 'text/xml' },
       data,

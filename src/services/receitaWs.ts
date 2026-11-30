@@ -1,4 +1,5 @@
-import { Capacitor, CapacitorHttp } from '@capacitor/core'
+import { temHttpNativo } from '../platform'
+import { http } from '../platform/http'
 import { removechar } from './sync/helpers'
 
 interface RespostaReceitaWs {
@@ -69,10 +70,10 @@ export async function consultarCnpj(cnpj: string) {
   const url = `https://receitaws.com.br/v1/cnpj/${cnpj}`
   let dados: unknown
 
-  if (Capacitor.isNativePlatform()) {
+  if (temHttpNativo()) {
     let resposta
     try {
-      resposta = await CapacitorHttp.get({
+      resposta = await http.get({
         url,
         responseType: 'json',
         connectTimeout: TEMPO_LIMITE,
