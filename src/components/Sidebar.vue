@@ -3,14 +3,15 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Icon from './Icon.vue'
 import Logo from './Logo.vue'
-import { menu } from '../lib/navegacao'
+import { abas, menu } from '../lib/navegacao'
 import { useAuthStore } from '../stores/auth'
 import { useLastSync } from '../composables/useLastSync'
 import { useConfirm } from '../composables/useConfirm'
 import { useOverlay } from '../composables/useOverlay'
 import { pendenciasRestauracao } from '../services/restaurar'
 
-const props = defineProps<{ open: boolean }>()
+// `fixo`: em tela larga o menu fica sempre à esquerda do conteúdo, em vez de gaveta.
+const props = withDefaults(defineProps<{ open?: boolean; fixo?: boolean }>(), { open: false, fixo: false })
 const emit = defineEmits<{ (e: 'close'): void }>()
 
 const auth = useAuthStore()
@@ -19,12 +20,13 @@ const router = useRouter()
 const { lastSync } = useLastSync()
 const { confirmar } = useConfirm()
 
-const groups = computed(() => menu(auth.isOs))
+// Fixo (tela larga) não há barra inferior: as abas dela abrem o menu, sem título de grupo.
+const groups = computed(() => (props.fixo ? [{ label: '', items: abas(auth.isOs) }, ...menu(auth.isOs)] : menu(auth.isOs)))
 
 const current = computed(() => String(route.name ?? ''))
 
 const panel = ref<HTMLElement | null>(null)
-useOverlay(() => props.open, { painel: panel, fechar: () => emit('close') })
+useOverlay(() => props.open && !props.fixo, { painel: panel, fechar: () => emit('close') })
 
 async function go(name: string) {
   emit('close')
@@ -51,10 +53,19 @@ async function logout() {
 
 <template>
   <Transition name="fade">
-    <div v-if="open" class="fixed inset-0 z-30 bg-ink-900/55" @click="emit('close')" />
+    <div v-if="open && !fixo" class="fixed inset-0 z-30 bg-ink-900/55" @click="emit('close')" />
   </Transition>
 
-  <aside ref="panel" class="sidebar on-navy outline-none" :class="{ open }" :inert="!open" role="dialog" aria-modal="true" aria-label="Menu" tabindex="-1">
+  <aside
+    ref="panel"
+    class="sidebar on-navy outline-none"
+    :class="{ open, fixo }"
+    :inert="!fixo && !open ? true : undefined"
+    :role="fixo ? undefined : 'dialog'"
+    :aria-modal="fixo ? undefined : 'true'"
+    aria-label="Menu"
+    :tabindex="fixo ? undefined : -1"
+  >
     <div class="safe-top [--pad-top:1.5rem] px-5 pb-4 border-b border-brand-500">
       <div class="flex items-center gap-3">
         <span class="rounded-xl bg-surface p-2"><Logo :height="40" /></span>
@@ -62,7 +73,7 @@ async function logout() {
           <p class="font-semibold leading-tight">NewFocus</p>
           <p class="text-cream-dim text-[13px] truncate">{{ auth.usuario?.usuario }}</p>
         </div>
-        <button type="button" class="icon-btn -mr-2 self-start text-cream active:bg-brand-500" aria-label="Fechar menu" @click="emit('close')">
+        <button v-if="!fixo" type="button" class="icon-btn -mr-2 self-start text-cream active:bg-brand-500" aria-label="Fechar menu" @click="emit('close')">
           <Icon name="x" :size="22" />
         </button>
       </div>
@@ -74,12 +85,12 @@ async function logout() {
 
     <nav class="flex-1 overflow-y-auto overscroll-contain px-3 py-3" aria-label="Telas">
       <div v-for="g in groups" :key="g.label" class="mb-3">
-        <p class="px-3 pt-2 pb-1 text-xs font-medium text-cream-dim">{{ g.label }}</p>
+        <p v-if="g.label" class="px-3 pt-2 pb-1 text-xs font-medium text-cream-dim">{{ g.label }}</p>
         <button
           v-for="item in g.items"
           :key="item.name"
           class="w-full flex items-center gap-3 rounded-xl px-3 min-h-12 py-2 text-left text-[15px] transition-colors"
-          :class="current === item.name ? 'bg-cream text-brand-600 font-semibold [&>svg]:text-accent-600' : 'text-cream active:bg-brand-500'"
+          :class="current === item.name ? 'bg-cream text-brand-600 font-semibold [&>svg]:text-accent-600' : 'text-cream hover:bg-brand-500 active:bg-brand-500'"
           :aria-current="current === item.name ? 'page' : undefined"
           @click="go(item.name)"
         >
@@ -91,7 +102,7 @@ async function logout() {
 
     <div class="px-3 pt-2 border-t border-brand-500 safe-bottom [--pad-bottom:1rem]">
       <button
-        class="w-full flex items-center gap-3 rounded-xl px-3 min-h-12 py-2 text-left text-[15px] text-danger-300 active:bg-brand-500"
+        class="w-full flex items-center gap-3 rounded-xl px-3 min-h-12 py-2 text-left text-[15px] text-danger-300 hover:bg-brand-500 active:bg-brand-500"
         @click="logout"
       >
         <Icon name="logout" />
@@ -120,6 +131,21 @@ async function logout() {
   transform: translateX(0);
   visibility: visible;
   transition: transform 0.26s var(--ease-enter), visibility 0s;
+}
+.sidebar.fixo {
+  inset: 0 auto 0 0;
+  width: var(--largura-menu);
+  max-width: none;
+  transform: none;
+  visibility: visible;
+  transition: none;
+  z-index: 20;
+}
+/* Com mouse não precisa do alvo de 48 px do toque: o menu cabe sem rolar em 800 px. */
+.sidebar.fixo button { min-height: 2.5rem; }
+.sidebar nav {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-brand-500) transparent;
 }
 .fade-enter-active, .fade-leave-active { transition: opacity 0.2s ease; }
 .fade-enter-from, .fade-leave-to { opacity: 0; }

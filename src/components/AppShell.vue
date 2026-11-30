@@ -5,6 +5,7 @@ import BottomNav from './BottomNav.vue'
 import Sidebar from './Sidebar.vue'
 import Icon from './Icon.vue'
 import { useTeclado } from '../composables/useTeclado'
+import { useTelaLarga } from '../composables/useTelaLarga'
 import { voltaAoInicio } from '../lib/navegacao'
 import { useAuthStore } from '../stores/auth'
 
@@ -17,7 +18,10 @@ const open = ref(false)
 // Telas de primeiro nível têm a barra inferior; nas de detalhe vale a seta Voltar.
 // Com o teclado aberto ela sai, para sobrar tela para o que se digita.
 const { tecladoAberto } = useTeclado()
-const comBarra = computed(() => !props.back && !tecladoAberto.value)
+// Em tela larga o menu fica fixo à esquerda: a barra inferior não é necessária.
+const { telaLarga } = useTelaLarga()
+const comBarra = computed(() => !telaLarga.value && !props.back && !tecladoAberto.value)
+const largura = computed(() => (telaLarga.value ? 'max-w-4xl' : 'max-w-2xl'))
 
 function goBack() {
   if (voltaAoInicio()) router.replace({ name: auth.homeRoute })
@@ -27,11 +31,12 @@ function goBack() {
 </script>
 
 <template>
-  <div class="min-h-dvh bg-cream text-ink-900 flex flex-col">
-    <Sidebar v-if="!back" :open="open" @close="open = false" />
+  <div class="min-h-dvh bg-cream text-ink-900 flex flex-col" :class="{ 'pl-(--largura-menu)': telaLarga }">
+    <Sidebar v-if="telaLarga" fixo />
+    <Sidebar v-else-if="!back" :open="open" @close="open = false" />
 
     <header class="sticky top-0 z-20 app-bar on-navy safe-top">
-      <div class="flex items-center gap-1 h-14 px-2 max-w-2xl mx-auto">
+      <div class="flex items-center gap-1 h-14 px-2 mx-auto" :class="largura">
         <button v-if="back" type="button" class="icon-btn" aria-label="Voltar" @click="goBack">
           <Icon name="back" :size="22" />
         </button>
@@ -45,13 +50,13 @@ function goBack() {
       </div>
     </header>
 
-    <main class="flex-1 w-full max-w-2xl mx-auto outline-none" tabindex="-1">
+    <main class="flex-1 w-full mx-auto outline-none" :class="largura" tabindex="-1">
       <slot />
     </main>
 
     <div v-if="$slots.footer || comBarra" class="sticky bottom-0 z-10">
       <div v-if="$slots.footer" class="bg-surface border-t border-ink-200" :class="comBarra ? '' : 'safe-bottom'">
-        <div class="max-w-2xl mx-auto px-4 py-3">
+        <div class="mx-auto px-4 py-3" :class="largura">
           <slot name="footer" />
         </div>
       </div>

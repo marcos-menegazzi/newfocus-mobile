@@ -65,6 +65,8 @@
 :root {
   color-scheme: light;
   --app-bar-h: 3.5rem;
+  /* Menu lateral fixo em tela larga (≥ 1024 px). */
+  --largura-menu: 272px;
 }
 
 /* O foco nunca para atrás da barra do topo nem do rodapé fixo. Só no conteúdo: nas
@@ -170,17 +172,17 @@ body {
     animation: girar 0.8s linear infinite;
   }
   .btn-primary {
-    @apply bg-accent-600 text-white font-bold active:bg-accent-700;
+    @apply bg-accent-600 text-white font-bold hover:bg-accent-700 active:bg-accent-700;
     @apply disabled:bg-ink-200 disabled:text-ink-500 disabled:opacity-100;
   }
-  .btn-secondary { @apply bg-surface text-ink-900 border border-field active:bg-ink-50; }
-  .btn-tonal { @apply bg-brand-50 text-brand-600 active:bg-brand-100; }
-  .btn-ghost { @apply text-ink-700 active:bg-ink-100; }
-  .btn-danger { @apply bg-danger-100 text-danger-700 active:bg-danger-100/70; }
-  .btn-danger-solid { @apply bg-danger-600 text-white font-bold active:bg-danger-700; }
+  .btn-secondary { @apply bg-surface text-ink-900 border border-field hover:bg-ink-50 active:bg-ink-50; }
+  .btn-tonal { @apply bg-brand-50 text-brand-600 hover:bg-brand-100 active:bg-brand-100; }
+  .btn-ghost { @apply text-ink-700 hover:bg-ink-100 active:bg-ink-100; }
+  .btn-danger { @apply bg-danger-100 text-danger-700 hover:bg-danger-100/70 active:bg-danger-100/70; }
+  .btn-danger-solid { @apply bg-danger-600 text-white font-bold hover:bg-danger-700 active:bg-danger-700; }
 
   .icon-btn {
-    @apply relative inline-flex items-center justify-center h-11 w-11 shrink-0 rounded-full text-ink-700 transition active:bg-ink-100;
+    @apply relative inline-flex items-center justify-center h-11 w-11 shrink-0 rounded-full text-ink-700 transition hover:bg-ink-100 active:bg-ink-100;
     @apply disabled:opacity-35 disabled:pointer-events-none;
   }
   /* Área de toque de 48px (Android) mesmo quando o desenho é menor. */
@@ -188,17 +190,17 @@ body {
 
   /* Barra do app: controles sobre o azul-marinho. */
   .app-bar { @apply bg-brand-600 text-cream; }
-  .app-bar .icon-btn { @apply text-cream active:bg-brand-500; }
-  .app-bar .btn-secondary { @apply bg-transparent text-cream border-brand-300 active:bg-brand-500; }
+  .app-bar .icon-btn { @apply text-cream hover:bg-brand-500 active:bg-brand-500; }
+  .app-bar .btn-secondary { @apply bg-transparent text-cream border-brand-300 hover:bg-brand-500 active:bg-brand-500; }
 
   .link {
-    @apply text-sm font-semibold text-brand-600 underline decoration-accent-500 decoration-2 underline-offset-4 active:text-accent-700;
+    @apply text-sm font-semibold text-brand-600 underline decoration-accent-500 decoration-2 underline-offset-4 hover:text-accent-700 active:text-accent-700;
   }
 
   .page { @apply px-4 pt-4 pb-10 space-y-4; }
   .panel { @apply bg-surface rounded-2xl border border-ink-200/80; }
   .list { @apply bg-surface rounded-2xl border border-ink-200/80 divide-y divide-ink-100 overflow-hidden; }
-  .list-row { @apply block w-full text-left px-4 py-3.5 active:bg-ink-50 transition-colors disabled:pointer-events-none; }
+  .list-row { @apply block w-full text-left px-4 py-3.5 hover:bg-ink-50 active:bg-ink-50 transition-colors disabled:pointer-events-none; }
   /* Linhas fora da tela não custam layout nem pintura. */
   .list > li { content-visibility: auto; contain-intrinsic-size: auto 5.5rem; }
   /* Foco por dentro: a lista corta o que passa da borda. */
