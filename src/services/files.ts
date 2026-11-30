@@ -2,6 +2,8 @@ import { Capacitor } from '@capacitor/core'
 import { Filesystem, Directory } from '@capacitor/filesystem'
 import { FileOpener } from '@capacitor-community/file-opener'
 import { useAuthStore } from '../stores/auth'
+import { ehDesktop } from '../platform'
+import { abrirUrlExterna } from '../platform/arquivos'
 
 export function pasta(): string {
   const id = useAuthStore().usuario?.id?.toLowerCase() ?? ''
@@ -17,6 +19,7 @@ export function pdfUrl(rel: string): string {
 }
 
 export async function openPdf(url: string): Promise<void> {
+  if (ehDesktop()) return abrirUrlExterna(url)
   const name = url.split('/').pop() ?? 'doc.pdf'
   if (Capacitor.isNativePlatform()) {
     const res = await Capacitor.getPlatform() === 'web'
