@@ -5,10 +5,12 @@ import { StatusBar, Style } from '@capacitor/status-bar'
 import { SplashScreen } from '@capacitor/splash-screen'
 import { defineCustomElements as jeepSqlite } from 'jeep-sqlite/loader'
 import App from './App.vue'
+import { ehDesktop } from './platform'
 import router from './router'
 import './style.css'
 
-jeepSqlite(window)
+// No desktop o banco é o SQLite do Tauri: o jeep-sqlite (banco no navegador) não é usado.
+if (!ehDesktop()) jeepSqlite(window)
 
 const app = createApp(App)
 app.use(createPinia())

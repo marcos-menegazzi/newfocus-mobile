@@ -8,6 +8,11 @@ import { DB_NAME, SCHEMA_SQL, TABLES } from './schema'
 import { VERSAO_COMPILACAO } from '../lib/appInfo'
 import { importLegacyDatabase, legacyDatabasePendente } from './legacy'
 import { parseTable, upgradeSchema } from './upgrade'
+import { ehDesktop } from '../platform'
+import { abrirDesktop, executeDesktop, queryDesktop, runBatchDesktop, runDesktop } from './desktop'
+import { LOTE_MAX, semUndefined, type Comando } from './lote'
+
+export type { Comando }
 
 let sqlite: SQLiteConnection | null = null
 let db: SQLiteDBConnection | null = null
@@ -31,7 +36,7 @@ let initPromise: Promise<void> | null = null
 export function initDb(): Promise<void> {
   // Uma única inicialização mesmo com chamadas concorrentes (evita importar/abrir duas vezes).
   if (!initPromise) {
-    initPromise = doInitDb().catch((e) => {
+    initPromise = (ehDesktop() ? abrirDesktop() : doInitDb()).catch((e) => {
       initPromise = null
       throw e
     })
@@ -94,20 +99,16 @@ export async function run(
   sql: string,
   values: unknown[] = [],
 ): Promise<{ changes: number; lastId?: number }> {
+  if (ehDesktop()) {
+    await initDb()
+    return runDesktop(sql, values)
+  }
   const d = await getDb()
   const r = await d.run(sql, values)
   const changes = r.changes?.changes ?? 0
   const lastId = r.changes?.lastId
   return { changes, lastId }
 }
-
-export interface Comando {
-  statement: string
-  values: unknown[]
-}
-
-// Limita o JSON que atravessa a bridge numa só chamada.
-const LOTE_MAX = 2000
 
 /**
  * Executa vários comandos numa única chamada nativa e numa única transação por lote.
@@ -116,23 +117,33 @@ const LOTE_MAX = 2000
  */
 export async function runBatch(comandos: Comando[]): Promise<void> {
   if (comandos.length === 0) return
+  if (ehDesktop()) {
+    await initDb()
+    return runBatchDesktop(comandos)
+  }
   const d = await getDb()
   for (let i = 0; i < comandos.length; i += LOTE_MAX) {
     const lote = comandos.slice(i, i + LOTE_MAX).map((c) => ({
       statement: c.statement,
-      values: c.values.map((v) => (v === undefined ? null : v)),
+      values: semUndefined(c.values),
     }))
     await d.executeSet(lote, true)
   }
 }
 
 export async function query<T>(sql: string, values: unknown[] = []): Promise<T[]> {
+  if (ehDesktop()) {
+    await initDb()
+    return queryDesktop<T>(sql, values)
+  }
   const d = await getDb()
   const r = await d.query(sql, values)
   return (r.values ?? []) as T[]
 }
 
 export async function saveWebDb(): Promise<void> {
+  // No Tauri o Capacitor também se diz 'web', mas o banco é o arquivo do Rust.
+  if (ehDesktop()) return
   if (Capacitor.getPlatform() === 'web') {
     const conn = await connection()
     await conn.saveToStore(DB_NAME)
@@ -140,6 +151,10 @@ export async function saveWebDb(): Promise<void> {
 }
 
 export async function execute(sql: string): Promise<void> {
+  if (ehDesktop()) {
+    await initDb()
+    return executeDesktop(sql)
+  }
   const d = await getDb()
   await d.execute(sql)
 }
