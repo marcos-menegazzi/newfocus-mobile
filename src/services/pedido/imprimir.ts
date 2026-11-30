@@ -4,8 +4,11 @@ import { FileOpener } from '@capacitor-community/file-opener'
 import { jsPDF } from 'jspdf'
 import { query } from '../../db/connection'
 import { formatNumero, formatReal, mudadata } from '../../lib/format'
+import { ehDesktop } from '../../platform'
+import { abrirPdfLocal, nomePdfUnico } from '../../platform/arquivos'
+import { gerarPdfPedidoA4 } from './imprimirA4'
 
-interface CabecalhoImpressao {
+export interface CabecalhoImpressao {
   fantasia?: string
   data: string
   cliente?: string
@@ -26,7 +29,7 @@ interface CabecalhoImpressao {
   obsped?: string
 }
 
-interface ItemImpressao {
+export interface ItemImpressao {
   codigo: string
   produto: string
   qtd: number
@@ -34,6 +37,28 @@ interface ItemImpressao {
   vlunit: number
   vltotal: number
   peso?: number
+}
+
+export interface TotaisImpressao {
+  bruto: number
+  desconto: number
+  total: number
+  peso: number
+  quantidade: number
+}
+
+/** Resumo do pedido, igual no cupom (57 mm) e no A4. */
+export function totaisImpressao(cab: CabecalhoImpressao, itens: ItemImpressao[]): TotaisImpressao {
+  const somar = (valor: (item: ItemImpressao) => number) => itens.reduce((soma, item) => soma + valor(item), 0)
+  const bruto = somar((item) => Number(item.vlunit || 0) * Number(item.qtd || 0))
+  const total = Number(cab.total || 0)
+  return {
+    bruto,
+    desconto: bruto - total,
+    total,
+    peso: somar((item) => Number(item.qtd || 0) * Number(item.peso || 0)),
+    quantidade: somar((item) => Number(item.qtd || 0)),
+  }
 }
 
 interface BlocoImpresso {
@@ -179,13 +204,11 @@ export function gerarPdfPedido(numpedido: string | number, cab: CabecalhoImpress
     blocos.push(secao('PRODUTOS'), ...texto('Nenhum produto no pedido.'))
   }
 
-  const bruto = itens.reduce((soma, item) => soma + Number(item.vlunit || 0) * Number(item.qtd || 0), 0)
-  const total = Number(cab.total || 0)
-  const peso = itens.reduce((soma, item) => soma + Number(item.qtd || 0) * Number(item.peso || 0), 0)
+  const { bruto, desconto, total, peso } = totaisImpressao(cab, itens)
   const totais = [
     secao('RESUMO'),
     resumo('Bruto', `R$ ${formatReal(bruto)}`),
-    resumo('Desconto', `R$ ${formatReal(bruto - total)}`),
+    resumo('Desconto', `R$ ${formatReal(desconto)}`),
     resumo('Peso', `${formatNumero(peso)} kg`),
     ...(Number(cab.retsuc) ? [resumo('Ret. sucata', `${formatNumero(cab.retsuc)} kg`)] : []),
     resumo('Total', `R$ ${formatReal(total)}`, true),
@@ -270,6 +293,13 @@ export async function imprimirPedido(numpedido: string | number): Promise<void> 
      GROUP BY m.idpedido ORDER BY m.idpedido`,
     [numpedido],
   )
+
+  // No desktop a impressão é em folha A4, como no app Electron.
+  if (ehDesktop()) {
+    const a4 = gerarPdfPedidoA4(numpedido, cab, itens)
+    await abrirPdfLocal(nomePdfUnico(`pedido${numpedido}`), new Uint8Array(a4.output('arraybuffer')))
+    return
+  }
 
   const doc = gerarPdfPedido(numpedido, cab, itens)
 
