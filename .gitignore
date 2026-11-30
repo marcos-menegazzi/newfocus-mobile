@@ -25,3 +25,6 @@ keystores/
 *.njsproj
 *.sln
 *.sw?
+
+# Tauri
+src-tauri/target

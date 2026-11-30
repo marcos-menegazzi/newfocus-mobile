@@ -10,6 +10,8 @@ const versaoCompilacao = `${compilacao.getFullYear()}${pad(compilacao.getMonth()
 
 export default defineConfig({
   plugins: [vue(), tailwindcss()],
+  // O Tauri dev mostra a saída do Vite e espera a porta fixa do devUrl.
+  clearScreen: false,
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __BUILD_DATE__: JSON.stringify(compilacao.toISOString()),
@@ -18,6 +20,7 @@ export default defineConfig({
   server: {
     host: true,
     port: 5173,
+    strictPort: true,
   },
   test: {
     environment: 'jsdom',
