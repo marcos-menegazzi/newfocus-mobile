@@ -23,7 +23,9 @@ serde = { version = "1.0", features = ["derive"] }
 log = "0.4"
 tauri = { version = "2.13.0", features = [] }
 tauri-plugin-log = "2"
-tauri-plugin-http = "2.9.0"
+# TLS do sistema (OpenSSL compilado junto no Linux, SChannel no Windows) em vez de rustls:
+# o webservice SOAP dos clientes (IIS) só aceita TLS 1.2 com cifras CBC, que o rustls não tem.
+tauri-plugin-http = { version = "2.9.0", default-features = false, features = ["native-tls-vendored", "http2", "charset", "system-proxy", "cookies"] }
 tauri-plugin-fs = "2.7.1"
 tauri-plugin-opener = "2.7.3"
 rusqlite = { version = "0.43.0", features = ["bundled"] }
