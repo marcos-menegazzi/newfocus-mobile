@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
+    "build:sync": "npm run build && cap sync",
     "preview": "vite preview",
     "type-check": "vue-tsc -b",
     "test": "vitest run",
