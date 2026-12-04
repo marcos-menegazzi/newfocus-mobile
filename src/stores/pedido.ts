@@ -101,6 +101,8 @@ export const usePedidoStore = defineStore('pedido', {
       await orcamentoToPedido(this.cabecalho.numpedido)
       this.pedstatus = 'A'
       this.cabecalho.status = 'A'
+      // Sem isso o próximo salvamento gravaria o tipo 'O' de volta.
+      this.cabecalho.tipo = 'S'
     },
     async reenviar() {
       await reenviarPedido(this.cabecalho.numpedido)

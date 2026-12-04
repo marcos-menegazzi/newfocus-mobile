@@ -7,7 +7,7 @@ import Icon from '../components/Icon.vue'
 import Sheet from '../components/Sheet.vue'
 import Meter from '../components/Meter.vue'
 import { query } from '../db/connection'
-import { sincronizar, SYNC_TUDO, type GrupoSync } from '../services/sync'
+import { sincronizar, type GrupoSync, type OpcoesSync } from '../services/sync'
 import { pendenciasRestauracao, restaurar } from '../services/restaurar'
 import { useSyncStore } from '../stores/sync'
 import { useAuthStore } from '../stores/auth'
@@ -28,7 +28,8 @@ const GRUPOS: { key: GrupoSync; label: string; icon: string }[] = [
   { key: 'historico', label: 'Histórico de vendas', icon: 'chart' },
   { key: 'agenda', label: 'Agenda de visitas', icon: 'calendar' },
 ]
-const opcoes = reactive({ ...SYNC_TUDO })
+// Todos desmarcados por padrão: o usuário escolhe o que sincronizar.
+const opcoes = reactive(Object.fromEntries(GRUPOS.map((g) => [g.key, false])) as OpcoesSync)
 
 const pedidos = ref(0)
 const clientes = ref(0)
