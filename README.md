@@ -140,8 +140,8 @@ npx cap open android   # abre no Android Studio
 npx cap open ios       # abre no Xcode
 
 npm run desktop:dev    # app desktop com recarga do Vite
-npm run desktop:build  # instaladores em src-tauri/target/release/bundle/
-scripts/build-desktop-docker.sh   # .deb e .exe via Docker, em dist-desktop/
+npm run desktop:build  # .deb e .exe (Windows) via Docker, em dist-desktop/
+npm run desktop:build:local  # build nativo da máquina, em src-tauri/target/release/bundle/
 ```
 
 ### Versão

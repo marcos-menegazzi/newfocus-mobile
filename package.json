@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "tauri": "tauri",
     "desktop:dev": "tauri dev",
-    "desktop:build": "tauri build"
+    "desktop:build": "bash scripts/build-desktop-docker.sh",
+    "desktop:build:local": "tauri build"
   },
   "dependencies": {
     "@capacitor-community/file-opener": "^8.0.1",

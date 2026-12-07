@@ -26,7 +26,8 @@ O código específico do desktop fica em `src/platform/` e atrás de `ehDesktop(
 
 ```bash
 npm run desktop:dev     # app em desenvolvimento, com recarga do Vite (porta 5173)
-npm run desktop:build   # instaladores em src-tauri/target/release/bundle/
+npm run desktop:build         # .deb e .exe (Windows) via Docker, em dist-desktop/
+npm run desktop:build:local   # build nativo da máquina, em src-tauri/target/release/bundle/
 cargo test --manifest-path src-tauri/Cargo.toml   # testes do banco em Rust
 ```
 
@@ -35,14 +36,14 @@ O `desktop:dev` precisa da porta 5173 livre: feche outro `npm run dev` antes.
 ### Instaladores pelo Docker (.deb e .exe)
 
 ```bash
-scripts/build-desktop-docker.sh   # gera dist-desktop/NewFocus_<versão>_amd64.deb e NewFocus_<versão>_x64-setup.exe
+npm run desktop:build   # roda scripts/build-desktop-docker.sh: gera dist-desktop/NewFocus_<versão>_amd64.deb e NewFocus_<versão>_x64-setup.exe
 ```
 
 - O `.deb` é compilado no Ubuntu 22.04 e roda no 22.04 ou mais novo (e no Debian 12).
 - O `.exe` sai por compilação cruzada (`cargo-xwin` + NSIS) no Ubuntu 24.04, porque o instalador do Tauri exige o NSIS 3.09 ou mais novo.
 - Na primeira vez, o `cargo-xwin` baixa o CRT e o SDK do Windows da Microsoft. O download fica no volume `newfocus-xwin`, e as dependências do Rust e do npm também ficam em volumes, então os builds seguintes são rápidos.
 
-Outras opções: o instalador do Windows também pode ser gerado no próprio Windows ou pelo GitHub Actions (workflow **Desktop (Tauri)**, por execução manual ou por tag `desktop-v*`). O `npm run desktop:build` no Linux gera `.deb` e AppImage.
+Outras opções: o instalador do Windows também pode ser gerado no próprio Windows ou pelo GitHub Actions (workflow **Desktop (Tauri)**, por execução manual ou por tag `desktop-v*`). O `npm run desktop:build:local` gera os instaladores da própria máquina (no Linux, `.deb` e AppImage; no Windows, `.exe`), sem Docker.
 
 ## Onde ficam os dados
 
