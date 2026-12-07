@@ -24,9 +24,9 @@ function midia(inicial: boolean) {
   }
 }
 
-function montar() {
+function montar(minimo?: number) {
   let estado!: ReturnType<typeof useTelaLarga>
-  const app = createApp(defineComponent({ setup() { estado = useTelaLarga(); return () => null } }))
+  const app = createApp(defineComponent({ setup() { estado = useTelaLarga(minimo); return () => null } }))
   app.mount(document.createElement('div'))
   return { estado, app }
 }
@@ -50,5 +50,12 @@ it('sem matchMedia é tela estreita', () => {
   vi.stubGlobal('matchMedia', undefined)
   const { estado, app } = montar()
   expect(estado.telaLarga.value).toBe(false)
+  app.unmount()
+})
+
+it('aceita outra largura mínima', () => {
+  const m = midia(false)
+  const { app } = montar(1280)
+  expect(m.matchMedia).toHaveBeenCalledWith('(min-width: 1280px)')
   app.unmount()
 })

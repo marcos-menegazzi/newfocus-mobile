@@ -62,6 +62,27 @@
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
 }
 
+/* Layout do desktop (app Tauri): a classe `desktop` fica no <html> só lá (platform/marcarDesktop).
+   `desk:` acrescenta estilo só do desktop sem mudar nada do celular e do tablet. */
+@custom-variant desk (&:where(.desktop, .desktop *));
+
+/* Lista em grade de cartões, para usar como `desk:grade-cartoes` numa `ul.list`: no desktop cada
+   item vira um cartão e eles ficam lado a lado, quantos couberem. */
+@utility grade-cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: 0.75rem;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  & > li {
+    background: var(--color-surface);
+    border: 1px solid color-mix(in oklab, var(--color-ink-200) 80%, transparent);
+    border-radius: var(--radius-2xl);
+  }
+}
+
 :root {
   color-scheme: light;
   --app-bar-h: 3.5rem;
@@ -198,6 +219,7 @@ body {
   }
 
   .page { @apply px-4 pt-4 pb-10 space-y-4; }
+  .desktop .page { @apply px-6; }
   .panel { @apply bg-surface rounded-2xl border border-ink-200/80; }
   .list { @apply bg-surface rounded-2xl border border-ink-200/80 divide-y divide-ink-100 overflow-hidden; }
   .list-row { @apply block w-full text-left px-4 py-3.5 hover:bg-ink-50 active:bg-ink-50 transition-colors disabled:pointer-events-none; }

@@ -5,7 +5,7 @@ import { StatusBar, Style } from '@capacitor/status-bar'
 import { SplashScreen } from '@capacitor/splash-screen'
 import { defineCustomElements as jeepSqlite } from 'jeep-sqlite/loader'
 import App from './App.vue'
-import { ehDesktop } from './platform'
+import { ehDesktop, marcarDesktop } from './platform'
 import { bloquearMenuContexto } from './platform/menuContexto'
 import router from './router'
 import './style.css'
@@ -14,6 +14,7 @@ import './style.css'
 if (!ehDesktop()) jeepSqlite(window)
 
 if (ehDesktop()) bloquearMenuContexto()
+marcarDesktop()
 
 const app = createApp(App)
 app.use(createPinia())
