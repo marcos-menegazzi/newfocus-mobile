@@ -223,6 +223,12 @@ body {
   .desktop .page { @apply px-6; }
   .panel { @apply bg-surface rounded-2xl border border-ink-200/80; }
   .list { @apply bg-surface rounded-2xl border border-ink-200/80 divide-y divide-ink-100 overflow-hidden; }
+  /* Tabela do desktop (listas com a janela a partir de 900 px), dentro de um .panel. */
+  .tabela { @apply w-full text-sm; }
+  .tabela th { @apply px-4 py-2.5 text-left text-xs font-medium text-ink-500 bg-cream/60 border-b border-ink-200/80 whitespace-nowrap; }
+  .tabela td { @apply px-4 py-3 border-b border-ink-100 align-middle; }
+  .tabela tbody tr:last-child td { @apply border-b-0; }
+  .tabela tbody tr { @apply hover:bg-ink-50 transition-colors; }
   .list-row { @apply block w-full text-left px-4 py-3.5 hover:bg-ink-50 active:bg-ink-50 transition-colors disabled:pointer-events-none; }
   /* Linhas fora da tela não custam layout nem pintura. */
   .list > li { content-visibility: auto; contain-intrinsic-size: auto 5.5rem; }

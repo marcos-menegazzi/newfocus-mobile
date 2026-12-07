@@ -119,3 +119,50 @@ describe('grades de cartões', () => {
     expect(botao(host, 'Incluir visita')!.classList).toContain('desk:w-auto')
   })
 })
+
+function janela(largura: number) {
+  vi.stubGlobal('matchMedia', (q: string) => ({
+    matches: largura >= Number(q.match(/(\d+)px/)?.[1] ?? 0),
+    addEventListener() {},
+    removeEventListener() {},
+  }))
+}
+
+describe('Pedidos em tabela', () => {
+  async function abrir(largura: number) {
+    janela(largura)
+    await pedidos()
+    await inserir('ped', { numpedido: '0000000003', clifor: 1, data: '2026-12-03', total: 80, status: 'S', lancto: 9 })
+    await inserir('mped', { numpedido: '0000000003', codproduto: 'A', qtd: 1 })
+    await montar(ConsultaPedidosView, '0000000003')
+  }
+
+  it('com a janela larga, uma linha por pedido com as ações na própria linha', async () => {
+    await abrir(1366)
+    const tabela = host.querySelector('table')!
+    expect(tabela).not.toBeNull()
+    expect(host.querySelector('ul.list')).toBeNull()
+    const linhas = tabela.querySelectorAll('tbody tr')
+    expect(linhas).toHaveLength(3)
+    const enviado = [...linhas].find((l) => l.textContent?.includes('0000000003'))!
+    expect(enviado.querySelector('button[aria-label="Boleto do pedido 0000000003"]')).not.toBeNull()
+    const aguardando = [...linhas].find((l) => l.textContent?.includes('0000000002'))!
+    expect(aguardando.querySelector('button[aria-label="Reenviar pedido 0000000002"]')).not.toBeNull()
+    expect(aguardando.querySelector('input[aria-label="Marcar pedido 0000000002 para reenvio"]')).not.toBeNull()
+  })
+
+  it('a ação da linha não abre o pedido; clicar no resto da linha abre', async () => {
+    await abrir(1366)
+    const linha = [...host.querySelectorAll('tbody tr')].find((l) => l.textContent?.includes('0000000002'))!
+    ;(linha.querySelector('input[type="checkbox"]') as HTMLInputElement).click()
+    expect(router.push).not.toHaveBeenCalled()
+    ;(linha.querySelector('td:nth-child(3)') as HTMLElement).click()
+    expect(router.push).toHaveBeenCalledWith('/pedidos/0000000002')
+  })
+
+  it('com a janela estreita volta a lista de cartões', async () => {
+    await abrir(800)
+    expect(host.querySelector('table')).toBeNull()
+    expect(host.querySelector('ul.list')).not.toBeNull()
+  })
+})

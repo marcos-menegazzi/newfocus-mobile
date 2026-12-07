@@ -19,6 +19,7 @@ import { useToast } from '../composables/useToast'
 import { useAoVoltar } from '../composables/useAoVoltar'
 import { useFilters } from '../composables/useFilters'
 import { useDesktop } from '../composables/useDesktop'
+import { useTelaLarga } from '../composables/useTelaLarga'
 import { useListaProgressiva } from '../composables/useListaProgressiva'
 import { useOcupado } from '../composables/useOcupado'
 
@@ -65,6 +66,9 @@ const { notify } = useToast()
 const DEFAULTS = { col: 'numpedido', status: '' }
 // No desktop os filtros ficam numa barra na página (PainelFiltros), sem o botão Filtros.
 const desktop = useDesktop()
+// Desktop com a janela a partir de 900 px: tabela, uma linha por pedido, com as ações na linha.
+const { telaLarga: janelaTabela } = useTelaLarga(900)
+const tabela = computed(() => desktop && janelaTabela.value)
 const { filtros, draft, show: showFiltros, abrir: abrirFiltros, aplicar: aplicarFiltros, limpar: limparFiltros, remover: removerFiltro } =
   useFilters(DEFAULTS, () => buscar())
 
@@ -237,6 +241,68 @@ async function reenviarMarcados() {
         <EmptyState icon="orders" label="Nenhum pedido encontrado" hint="Tente outro termo ou ajuste os filtros.">
           <RouterLink :to="{ name: 'pedido-novo' }" class="btn btn-tonal btn-sm">Criar pedido</RouterLink>
         </EmptyState>
+      </div>
+      <div v-else-if="tabela" class="panel overflow-x-auto" :class="{ 'opacity-60': loading }">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th scope="col">Nº</th>
+              <th scope="col">Data</th>
+              <th scope="col">Cliente</th>
+              <th scope="col" class="text-right">Itens</th>
+              <th scope="col" class="text-right">Total</th>
+              <th scope="col">Situação</th>
+              <th scope="col"><span class="sr-only">Ações</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="p in visiveis" :key="p.numpedido" class="cursor-pointer" @click="abrirPedido(p)">
+              <td>
+                <button type="button" class="font-semibold tabular-nums hover:underline" :aria-label="`Abrir pedido ${p.numpedido}`" @click.stop="abrirPedido(p)">{{ p.numpedido }}</button>
+              </td>
+              <td class="tabular-nums whitespace-nowrap">{{ mudadata(p.data) }}</td>
+              <td class="w-full max-w-0"><span class="block truncate font-medium">{{ p.fantasia ? `${p.clifor} - ${p.fantasia}` : 'Cliente não informado' }}</span></td>
+              <td class="text-right tabular-nums">{{ p.itens }}</td>
+              <td class="text-right font-semibold tabular-nums whitespace-nowrap">R$ {{ formatReal(p.total) }}</td>
+              <td><StatusChip :status="p.status" :itens="p.itens" /></td>
+              <td @click.stop>
+                <div class="flex items-center justify-end gap-2 whitespace-nowrap">
+                  <button
+                    v-if="!motivoNfe(p)"
+                    type="button"
+                    class="btn btn-tonal btn-sm"
+                    :aria-busy="ocupado === `nfe-${p.numpedido}`"
+                    :disabled="!!ocupado && ocupado !== `nfe-${p.numpedido}`"
+                    :aria-label="`${danfeEmitida(p) ? 'DANFE' : 'NF-e'} do pedido ${p.numpedido}`"
+                    @click="executar(`nfe-${p.numpedido}`, () => nfe(p))"
+                  >
+                    <Icon name="file" :size="16" /> {{ danfeEmitida(p) ? 'DANFE' : 'NF-e' }}
+                  </button>
+                  <button
+                    v-if="!motivoBoleto(p)"
+                    type="button"
+                    class="btn btn-tonal btn-sm"
+                    :aria-busy="ocupado === `boleto-${p.numpedido}`"
+                    :disabled="!!ocupado && ocupado !== `boleto-${p.numpedido}`"
+                    :aria-label="`Boleto do pedido ${p.numpedido}`"
+                    @click="executar(`boleto-${p.numpedido}`, () => boleto(p))"
+                  >
+                    <Icon name="barcode" :size="16" /> Boleto
+                  </button>
+                  <template v-if="p.status === 'V'">
+                    <button type="button" class="btn btn-tonal btn-sm" :disabled="!!ocupado" :aria-label="`Reenviar pedido ${p.numpedido}`" @click="executar(`reenviar-${p.numpedido}`, () => reenviar(p))">
+                      <Icon name="send" :size="16" /> Reenviar
+                    </button>
+                    <label class="flex min-h-11 items-center gap-2 pl-1 text-sm text-ink-700">
+                      <input v-model="marcados" type="checkbox" :value="p.numpedido" class="h-5 w-5 accent-brand-600" :aria-label="`Marcar pedido ${p.numpedido} para reenvio`" />
+                      Marcar
+                    </label>
+                  </template>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
       <ul v-else class="list" :class="{ 'opacity-60': loading }">
         <li v-for="p in visiveis" :key="p.numpedido">
