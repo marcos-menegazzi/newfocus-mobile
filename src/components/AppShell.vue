@@ -4,6 +4,8 @@ import { useRouter } from 'vue-router'
 import BottomNav from './BottomNav.vue'
 import Sidebar from './Sidebar.vue'
 import Icon from './Icon.vue'
+import DesktopGrupo from './desktop/DesktopGrupo.vue'
+import { useDesktop } from '../composables/useDesktop'
 import { useTeclado } from '../composables/useTeclado'
 import { useTelaLarga } from '../composables/useTelaLarga'
 import { voltaAoInicio } from '../lib/navegacao'
@@ -21,7 +23,10 @@ const { tecladoAberto } = useTeclado()
 // Em tela larga o menu fica fixo à esquerda: a barra inferior não é necessária.
 const { telaLarga } = useTelaLarga()
 const comBarra = computed(() => !telaLarga.value && !props.back && !tecladoAberto.value)
-const largura = computed(() => (telaLarga.value ? 'max-w-4xl' : 'max-w-2xl'))
+// No desktop o conteúdo aproveita a janela; no tablet deitado segue a coluna de leitura.
+// Lá, as ações do rodapé ficam à direita (DesktopGrupo), sem ocupar a linha toda.
+const desktop = useDesktop()
+const largura = computed(() => (telaLarga.value ? (desktop ? 'max-w-[100rem]' : 'max-w-4xl') : 'max-w-2xl'))
 
 function goBack() {
   if (voltaAoInicio()) router.replace({ name: auth.homeRoute })
@@ -57,7 +62,9 @@ function goBack() {
     <div v-if="$slots.footer || comBarra" class="sticky bottom-0 z-10">
       <div v-if="$slots.footer" class="bg-surface border-t border-ink-200" :class="comBarra ? '' : 'safe-bottom'">
         <div class="mx-auto px-4 py-3" :class="largura">
-          <slot name="footer" />
+          <DesktopGrupo class="ml-auto max-w-xl">
+            <slot name="footer" />
+          </DesktopGrupo>
         </div>
       </div>
       <BottomNav v-if="comBarra" :menu-aberto="open" @menu="open = true" />

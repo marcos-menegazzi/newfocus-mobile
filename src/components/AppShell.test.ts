@@ -7,19 +7,26 @@ import { useAuthStore } from '../stores/auth'
 import AppShell from './AppShell.vue'
 
 vi.mock('../db/connection', () => ({ query: vi.fn().mockResolvedValue([]), run: vi.fn() }))
+const desktop = vi.hoisted(() => ({ useDesktop: vi.fn(() => false) }))
+vi.mock('../composables/useDesktop', () => desktop)
 
 let app: ReturnType<typeof createApp> | null = null
 afterEach(() => {
   app?.unmount()
   app = null
   vi.unstubAllGlobals()
+  desktop.useDesktop.mockReturnValue(false)
 })
 
-async function montar({ back = true, larga = false } = {}) {
+async function montar({ back = true, larga = false, rodape = false } = {}) {
   if (larga) {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))
   }
-  const tela = { render: () => h(AppShell, { title: 'Tela', back }) }
+  const tela = {
+    render: () => h(AppShell, { title: 'Tela', back }, rodape
+      ? { footer: () => h('button', { class: 'btn btn-primary w-full' }, 'Salvar') }
+      : undefined),
+  }
   const router = createRouter({
     history: createWebHashHistory(),
     routes: [
@@ -100,5 +107,26 @@ describe('tela larga', () => {
     const { host } = await montar({ back: false, larga: false })
     expect(host.querySelector('nav[aria-label="Principal"]')).not.toBeNull()
     expect(host.querySelector('aside[aria-label="Menu"]')!.getAttribute('role')).toBe('dialog')
+  })
+})
+
+describe('desktop', () => {
+  it('em tela larga o conteúdo usa a largura da janela, até 100 rem', async () => {
+    desktop.useDesktop.mockReturnValue(true)
+    const { host } = await montar({ back: false, larga: true })
+    expect(host.querySelector('main')!.classList.contains('max-w-[100rem]')).toBe(true)
+  })
+
+  it('fora do desktop a tela larga (tablet) continua limitada como antes', async () => {
+    const { host } = await montar({ back: false, larga: true })
+    expect(host.querySelector('main')!.classList.contains('max-w-4xl')).toBe(true)
+  })
+
+  it('o conteúdo do rodapé fica à direita, com largura limitada', async () => {
+    desktop.useDesktop.mockReturnValue(true)
+    const { host } = await montar({ back: true, larga: true, rodape: true })
+    const salvar = [...host.querySelectorAll('button')].find((b) => b.textContent === 'Salvar')!
+    expect(salvar.parentElement!.classList.contains('ml-auto')).toBe(true)
+    expect(salvar.parentElement!.classList.contains('max-w-xl')).toBe(true)
   })
 })
