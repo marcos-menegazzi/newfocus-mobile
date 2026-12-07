@@ -3,6 +3,8 @@ import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppShell from '../components/AppShell.vue'
 import AcoesPedido, { type AcaoPedido } from '../components/desktop/AcoesPedido.vue'
+import DesktopGrupo from '../components/desktop/DesktopGrupo.vue'
+import PainelPedido from '../components/desktop/PainelPedido.vue'
 import EmptyState from '../components/EmptyState.vue'
 import FieldError from '../components/FieldError.vue'
 import ItemPedido, { type DetalheItem } from '../components/ItemPedido.vue'
@@ -46,6 +48,7 @@ import { useBackButton } from '../composables/useBackButton'
 import { useDesktop } from '../composables/useDesktop'
 import { useListaProgressiva } from '../composables/useListaProgressiva'
 import { useOcupado } from '../composables/useOcupado'
+import { useTelaLarga } from '../composables/useTelaLarga'
 import { useToast } from '../composables/useToast'
 import { useConfirm } from '../composables/useConfirm'
 
@@ -1168,6 +1171,9 @@ const motivoFinal = computed(() => motivoFinalizar(situacao.value))
 const motivoImpressao = computed(() => motivoImprimir(situacao.value))
 // No desktop as ações ficam numa barra à vista (AcoesPedido), no lugar da folha "Mais ações".
 const desktop = useDesktop()
+// Desktop largo: os itens ficam num painel ao lado da busca, sem as abas Buscar/No pedido.
+const { telaLarga: painelLateral } = useTelaLarga(1280)
+const comPainel = computed(() => desktop && painelLateral.value && aberto.value)
 const acoes = computed<AcaoPedido[]>(() => {
   const s = situacao.value
   return [
@@ -1559,126 +1565,140 @@ watch(
 
       <!-- 2. Produtos -->
       <template v-else-if="step === 1">
-        <Segmented
-          v-if="aberto"
-          v-model="prodView"
-          :options="[{ value: 'buscar', label: 'Buscar produtos' }, { value: 'pedido', label: `No pedido (${itens.length})` }]"
-          label="Produtos"
-        />
-
-        <template v-if="aberto && prodView === 'buscar'">
-          <p v-if="!store.cabecalho.tabela" class="alert alert-warn">
-            <Icon name="info" class="mt-px" />
-            <span>Escolha a tabela de preço na <button type="button" class="font-semibold underline underline-offset-4" @click="goTo(0)">etapa 1</button> para buscar produtos.</span>
-          </p>
-          <div class="space-y-3">
-            <SearchField v-model="prodBusca" placeholder="Buscar produto" :auto="!!store.cabecalho.tabela" @submit="buscarProdutos()" />
-            <Segmented v-model="prodCampo" :options="PROD_OPTIONS" label="Buscar produto por" />
-            <SelectField
-              v-if="grupos.length"
-              v-model="prodGrupo"
-              :options="[{ value: '', label: 'Todos os grupos' }, ...grupos.map((g) => ({ value: String(g.codigo), label: g.descricao }))]"
-              title="Selecionar grupo"
-              prefix="Grupo:"
-              size="sm"
-              aria-label="Grupo"
-              @change="buscarProdutos()"
+        <DesktopGrupo class="min-[1280px]:grid min-[1280px]:grid-cols-[minmax(0,1fr)_22rem] gap-4 items-start">
+          <DesktopGrupo class="space-y-4 min-w-0">
+            <Segmented
+              v-if="aberto && !comPainel"
+              v-model="prodView"
+              :options="[{ value: 'buscar', label: 'Buscar produtos' }, { value: 'pedido', label: `No pedido (${itens.length})` }]"
+              label="Produtos"
             />
-          </div>
 
-          <div v-if="prodSearched && produtos.length === 0" class="panel">
-            <EmptyState icon="package" label="Nenhum produto encontrado" hint="Tente outro termo ou busque por código." />
-          </div>
-          <div v-else-if="!prodSearched" class="panel">
-            <EmptyState icon="search" label="Busque um produto" hint="Digite parte da descrição ou o código e toque em buscar." />
-          </div>
-          <ul v-else class="list">
-            <li v-for="p in produtos" :key="p.codigo" class="px-4 py-3.5">
-              <div class="flex items-start justify-between gap-3">
-                <div class="min-w-0">
-                  <p class="text-[15px] font-medium leading-snug line-clamp-2">{{ p.descvis }}</p>
-                  <p class="meta tabular-nums mt-0.5">Cód. {{ p.codigo }}, estoque {{ formatNumero(p.estoque) }}</p>
-                  <p class="meta tabular-nums mt-0.5">Mínimo R$ {{ formatReal(p.minimo) }}, comprado {{ formatNumero(p.comprado) }}</p>
-                </div>
-                <!-- Preço sempre na borda direita, alinhado entre os cards; a observação fica abaixo dele. -->
-                <div class="-mr-2.5 flex shrink-0 flex-col items-end">
-                  <p class="pr-2.5 text-[15px] font-semibold tabular-nums">R$ {{ formatReal(p.venda) }}</p>
-                  <button v-if="p.observacao" type="button" class="icon-btn -mb-2" :aria-label="`Ver observação de ${p.descvis}`" @click="verObservacao(p)">
-                    <Icon name="info" :size="18" />
-                  </button>
-                </div>
-              </div>
-              <div v-if="itemDoProduto(p)" class="mt-1 flex items-center justify-between gap-3">
-                <span class="inline-flex items-center gap-1 min-h-6 rounded-full bg-success-50 pl-1.5 pr-2.5 text-xs font-semibold text-success-800">
-                  <Icon name="check" :size="12" :stroke="2.6" /> Já adicionado
-                </span>
-                <button
-                  type="button"
-                  class="btn btn-ghost btn-sm -mr-3 text-danger-700"
-                  :aria-label="`Excluir ${p.descvis} do pedido`"
-                  :disabled="!aberto"
-                  @click="removerItem(itemDoProduto(p))"
-                >
-                  <Icon name="trash" :size="16" /> Excluir
-                </button>
-              </div>
-              <!-- Colunas fixas: quantidade | campo principal | ajuste. Com unidade, ela ocupa a 1ª linha
-                   e Adicionar desce, sempre com o ajuste ao lado, na mesma coluna de todos os cards. -->
-              <div class="grid grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-2" :class="itemDoProduto(p) ? 'mt-1' : 'mt-3'">
-                <label class="min-w-0">
-                  <span class="sr-only">Quantidade de {{ p.descvis }}</span>
-                  <input v-model="p.qtd" type="number" inputmode="decimal" min="0" class="input min-h-11 py-1.5 text-center tabular-nums" placeholder="Qtd" :disabled="!aberto" />
-                </label>
+            <template v-if="aberto && (prodView === 'buscar' || comPainel)">
+              <p v-if="!store.cabecalho.tabela" class="alert alert-warn">
+                <Icon name="info" class="mt-px" />
+                <span>Escolha a tabela de preço na <button type="button" class="font-semibold underline underline-offset-4" @click="goTo(0)">etapa 1</button> para buscar produtos.</span>
+              </p>
+              <div class="space-y-3 desk:lg:flex desk:lg:flex-wrap desk:lg:items-center desk:lg:gap-3 desk:lg:space-y-0">
+                <SearchField v-model="prodBusca" class="desk:lg:basis-96 desk:lg:grow-2" placeholder="Buscar produto" :auto="!!store.cabecalho.tabela" @submit="buscarProdutos()" />
+                <Segmented v-model="prodCampo" :options="PROD_OPTIONS" label="Buscar produto por" />
                 <SelectField
-                  v-if="unidadesProduto(p.codigo).length > 0"
-                  v-model="p.unidade"
-                  class="col-span-2 min-w-0"
+                  v-if="grupos.length"
+                  v-model="prodGrupo"
+                  class="desk:lg:basis-56 desk:lg:grow"
+                  :options="[{ value: '', label: 'Todos os grupos' }, ...grupos.map((g) => ({ value: String(g.codigo), label: g.descricao }))]"
+                  title="Selecionar grupo"
+                  prefix="Grupo:"
                   size="sm"
-                  :options="unidadeOptions(p.codigo)"
-                  :title="`Selecionar unidade de ${p.descvis || p.descricao}`"
-                  :aria-label="`Unidade de ${p.descvis}`"
+                  aria-label="Grupo"
+                  @change="buscarProdutos()"
                 />
-                <button
-                  type="button"
-                  class="btn btn-tonal btn-sm min-w-0 px-2"
-                  :class="{ 'col-span-2': unidadesProduto(p.codigo).length > 0 }"
-                  :disabled="!aberto || (!!ocupado && ocupado !== `add-${p.codigo}`)"
-                  :aria-busy="ocupado === `add-${p.codigo}`"
-                  @click="executar(`add-${p.codigo}`, () => quickAdd(p))"
-                >
-                  <Icon :name="itemDoProduto(p) ? 'check' : 'plus'" :size="16" /> {{ itemDoProduto(p) ? 'Atualizar' : 'Adicionar' }}
-                </button>
-                <button type="button" class="icon-btn border border-field" :aria-label="`Ajustar preço e desconto de ${p.descvis}`" :disabled="!aberto" @click="itemDoProduto(p) ? abrirModalItem(itemDoProduto(p)) : abrirModalProduto(p)">
-                  <Icon name="edit" :size="18" />
-                </button>
               </div>
-            </li>
-          </ul>
-          <button v-if="prodTemMais" class="btn btn-secondary w-full" @click="maisProdutos">Carregar mais produtos</button>
-        </template>
 
-        <template v-else>
-          <div v-if="itens.length === 0" class="panel">
-            <EmptyState icon="cart" label="Nenhum item no pedido" :hint="aberto ? 'Busque produtos e toque em Adicionar.' : undefined">
-              <button v-if="aberto" class="btn btn-tonal btn-sm" @click="prodView = 'buscar'">Buscar produtos</button>
-            </EmptyState>
-          </div>
-          <template v-else>
-            <LegendaDestaque v-if="itensDivergentes" class="px-1" />
-            <ul class="list">
-              <li v-for="i in itens" :key="i.idpedido" class="px-4 py-3.5">
-                <ItemPedido
-                  :item="i"
-                  :detalhes="detalhesDoItem(i)"
-                  editavel
-                  :bloqueado="!aberto"
-                  @editar="abrirModalItem(i)"
-                  @excluir="removerItem(i)"
-                />
-              </li>
-            </ul>
-          </template>
-        </template>
+              <div v-if="prodSearched && produtos.length === 0" class="panel">
+                <EmptyState icon="package" label="Nenhum produto encontrado" hint="Tente outro termo ou busque por código." />
+              </div>
+              <div v-else-if="!prodSearched" class="panel">
+                <EmptyState icon="search" label="Busque um produto" hint="Digite parte da descrição ou o código e toque em buscar." />
+              </div>
+              <ul v-else class="list desk:grade-cartoes">
+                <li v-for="p in produtos" :key="p.codigo" class="px-4 py-3.5">
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                      <p class="text-[15px] font-medium leading-snug line-clamp-2">{{ p.descvis }}</p>
+                      <p class="meta tabular-nums mt-0.5">Cód. {{ p.codigo }}, estoque {{ formatNumero(p.estoque) }}</p>
+                      <p class="meta tabular-nums mt-0.5">Mínimo R$ {{ formatReal(p.minimo) }}, comprado {{ formatNumero(p.comprado) }}</p>
+                    </div>
+                    <!-- Preço sempre na borda direita, alinhado entre os cards; a observação fica abaixo dele. -->
+                    <div class="-mr-2.5 flex shrink-0 flex-col items-end">
+                      <p class="pr-2.5 text-[15px] font-semibold tabular-nums">R$ {{ formatReal(p.venda) }}</p>
+                      <button v-if="p.observacao" type="button" class="icon-btn -mb-2" :aria-label="`Ver observação de ${p.descvis}`" @click="verObservacao(p)">
+                        <Icon name="info" :size="18" />
+                      </button>
+                    </div>
+                  </div>
+                  <div v-if="itemDoProduto(p)" class="mt-1 flex items-center justify-between gap-3">
+                    <span class="inline-flex items-center gap-1 min-h-6 rounded-full bg-success-50 pl-1.5 pr-2.5 text-xs font-semibold text-success-800">
+                      <Icon name="check" :size="12" :stroke="2.6" /> Já adicionado
+                    </span>
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-sm -mr-3 text-danger-700"
+                      :aria-label="`Excluir ${p.descvis} do pedido`"
+                      :disabled="!aberto"
+                      @click="removerItem(itemDoProduto(p))"
+                    >
+                      <Icon name="trash" :size="16" /> Excluir
+                    </button>
+                  </div>
+                  <!-- Colunas fixas: quantidade | campo principal | ajuste. Com unidade, ela ocupa a 1ª linha
+                       e Adicionar desce, sempre com o ajuste ao lado, na mesma coluna de todos os cards. -->
+                  <div class="grid grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-2" :class="itemDoProduto(p) ? 'mt-1' : 'mt-3'">
+                    <label class="min-w-0">
+                      <span class="sr-only">Quantidade de {{ p.descvis }}</span>
+                      <input v-model="p.qtd" type="number" inputmode="decimal" min="0" class="input min-h-11 py-1.5 text-center tabular-nums" placeholder="Qtd" :disabled="!aberto" />
+                    </label>
+                    <SelectField
+                      v-if="unidadesProduto(p.codigo).length > 0"
+                      v-model="p.unidade"
+                      class="col-span-2 min-w-0"
+                      size="sm"
+                      :options="unidadeOptions(p.codigo)"
+                      :title="`Selecionar unidade de ${p.descvis || p.descricao}`"
+                      :aria-label="`Unidade de ${p.descvis}`"
+                    />
+                    <button
+                      type="button"
+                      class="btn btn-tonal btn-sm min-w-0 px-2"
+                      :class="{ 'col-span-2': unidadesProduto(p.codigo).length > 0 }"
+                      :disabled="!aberto || (!!ocupado && ocupado !== `add-${p.codigo}`)"
+                      :aria-busy="ocupado === `add-${p.codigo}`"
+                      @click="executar(`add-${p.codigo}`, () => quickAdd(p))"
+                    >
+                      <Icon :name="itemDoProduto(p) ? 'check' : 'plus'" :size="16" /> {{ itemDoProduto(p) ? 'Atualizar' : 'Adicionar' }}
+                    </button>
+                    <button type="button" class="icon-btn border border-field" :aria-label="`Ajustar preço e desconto de ${p.descvis}`" :disabled="!aberto" @click="itemDoProduto(p) ? abrirModalItem(itemDoProduto(p)) : abrirModalProduto(p)">
+                      <Icon name="edit" :size="18" />
+                    </button>
+                  </div>
+                </li>
+              </ul>
+              <button v-if="prodTemMais" class="btn btn-secondary w-full" @click="maisProdutos">Carregar mais produtos</button>
+            </template>
+
+            <template v-else>
+              <div v-if="itens.length === 0" class="panel">
+                <EmptyState icon="cart" label="Nenhum item no pedido" :hint="aberto ? 'Busque produtos e toque em Adicionar.' : undefined">
+                  <button v-if="aberto" class="btn btn-tonal btn-sm" @click="prodView = 'buscar'">Buscar produtos</button>
+                </EmptyState>
+              </div>
+              <template v-else>
+                <LegendaDestaque v-if="itensDivergentes" class="px-1" />
+                <ul class="list">
+                  <li v-for="i in itens" :key="i.idpedido" class="px-4 py-3.5">
+                    <ItemPedido
+                      :item="i"
+                      :detalhes="detalhesDoItem(i)"
+                      editavel
+                      :bloqueado="!aberto"
+                      @editar="abrirModalItem(i)"
+                      @excluir="removerItem(i)"
+                    />
+                  </li>
+                </ul>
+              </template>
+            </template>
+          </DesktopGrupo>
+          <PainelPedido
+            v-if="comPainel"
+            :itens="itens"
+            :detalhes="detalhesDoItem"
+            :aberto="aberto"
+            :divergentes="itensDivergentes"
+            @editar="abrirModalItem"
+            @excluir="removerItem"
+          />
+        </DesktopGrupo>
       </template>
 
       <!-- 3. Pagamento -->

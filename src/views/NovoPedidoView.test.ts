@@ -137,6 +137,31 @@ describe('desktop', () => {
     app.unmount()
   })
 
+  function janela(larga: boolean) {
+    vi.stubGlobal('matchMedia', () => ({ matches: larga, addEventListener() {}, removeEventListener() {} }))
+  }
+
+  it('no desktop largo os itens ficam num painel ao lado da busca, sem as abas', async () => {
+    desktop.useDesktop.mockReturnValue(true)
+    janela(true)
+    const { host, app } = await abrir({ etapa: 1 })
+    await vi.waitFor(() => expect(host.querySelector('aside[aria-label="Itens do pedido"]')).not.toBeNull())
+    expect(host.querySelector('[role="radiogroup"][aria-label="Produtos"]')).toBeNull()
+    expect(host.querySelector('input[type="search"]')).not.toBeNull()
+    app.unmount()
+    vi.unstubAllGlobals()
+  })
+
+  it('no desktop com a janela estreita voltam as abas, sem o painel', async () => {
+    desktop.useDesktop.mockReturnValue(true)
+    janela(false)
+    const { host, app } = await abrir({ etapa: 1 })
+    await vi.waitFor(() => expect(host.querySelector('[role="radiogroup"][aria-label="Produtos"]')).not.toBeNull())
+    expect(host.querySelector('aside[aria-label="Itens do pedido"]')).toBeNull()
+    app.unmount()
+    vi.unstubAllGlobals()
+  })
+
   it('no celular continua o botão Mais ações, sem a barra', async () => {
     const { host, app } = await abrir()
     await vi.waitFor(() => expect(host.querySelector('button[aria-label="Mais ações"]')).not.toBeNull())
