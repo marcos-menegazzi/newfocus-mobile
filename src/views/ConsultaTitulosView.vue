@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AppShell from '../components/AppShell.vue'
 import EmptyState from '../components/EmptyState.vue'
 import Icon from '../components/Icon.vue'
@@ -11,6 +11,8 @@ import { formatReal, mudadata } from '../lib/format'
 import { hojeISO } from '../lib/periodo'
 import { titulosAbertos, duplicata, type TituloAberto } from '../services/sync/titulos_abertos'
 import { useOcupado } from '../composables/useOcupado'
+import { useDesktop } from '../composables/useDesktop'
+import { useTelaLarga } from '../composables/useTelaLarga'
 import { useToast } from '../composables/useToast'
 
 interface TituloRow {
@@ -23,6 +25,11 @@ interface TituloRow {
 }
 
 const route = useRoute()
+const router = useRouter()
+// Desktop com a janela a partir de 900 px: tabela, uma linha por título.
+const desktop = useDesktop()
+const { telaLarga: janelaTabela } = useTelaLarga(900)
+const tabela = computed(() => desktop && janelaTabela.value)
 const { notify } = useToast()
 
 const idcliente = computed(() => {
@@ -108,7 +115,33 @@ async function verDuplicata(r: TituloAberto) {
           <button class="btn btn-tonal btn-sm" @click="abrirAbertos">Em aberto no servidor</button>
         </section>
 
-        <ul class="list">
+        <div v-if="tabela" class="panel overflow-x-auto">
+          <table class="tabela">
+            <thead>
+              <tr>
+                <th scope="col">Nº</th>
+                <th scope="col">Cobrança</th>
+                <th scope="col">Empresa</th>
+                <th scope="col">Vencimento</th>
+                <th scope="col" class="text-right">Valor</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="t in titulos" :key="t.idtitulo" class="cursor-pointer" @click="router.push({ name: 'titulo', params: { idtitulo: t.idtitulo } })">
+                <td>
+                  <RouterLink :to="{ name: 'titulo', params: { idtitulo: t.idtitulo } }" class="font-semibold tabular-nums hover:underline" @click.stop>{{ t.numero }}</RouterLink>
+                </td>
+                <td class="w-full max-w-0"><span class="block truncate">{{ t.cobranca }}</span></td>
+                <td class="tabular-nums">{{ t.empresa }}</td>
+                <td class="tabular-nums whitespace-nowrap" :class="vencido(t.vencimento) ? 'font-semibold text-danger-700' : ''">
+                  {{ mudadata(t.vencimento) }}<span v-if="vencido(t.vencimento)" class="sr-only"> (vencido)</span>
+                </td>
+                <td class="text-right font-semibold tabular-nums whitespace-nowrap">R$ {{ formatReal(t.valor) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ul v-else class="list">
           <li v-for="t in titulos" :key="t.idtitulo">
             <RouterLink
               :to="{ name: 'titulo', params: { idtitulo: t.idtitulo } }"

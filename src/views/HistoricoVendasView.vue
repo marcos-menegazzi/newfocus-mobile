@@ -18,6 +18,7 @@ import { useToast } from '../composables/useToast'
 import { useAoVoltar } from '../composables/useAoVoltar'
 import { useFilters } from '../composables/useFilters'
 import { useDesktop } from '../composables/useDesktop'
+import { useTelaLarga } from '../composables/useTelaLarga'
 import { useListaProgressiva } from '../composables/useListaProgressiva'
 
 const COLUMNS: Record<string, string> = {
@@ -44,6 +45,9 @@ const { notify } = useToast()
 const DEFAULTS = { col: 'pedido', datainicial: primeiroDiaMesISO(), datafinal: hojeISO(), faturamento: false }
 // No desktop os filtros ficam numa barra na página (PainelFiltros), sem o botão Filtros.
 const desktop = useDesktop()
+// Desktop com a janela a partir de 900 px: tabela, uma linha por venda.
+const { telaLarga: janelaTabela } = useTelaLarga(900)
+const tabela = computed(() => desktop && janelaTabela.value)
 const { filtros, draft, show: showFiltros, abrir: abrirFiltros, aplicar: aplicarFiltros, limpar: limparFiltros, remover: removerFiltro } =
   useFilters(DEFAULTS, () => buscar())
 
@@ -163,6 +167,30 @@ function abrirVenda(v: VendaRow) {
       <LoadingState v-if="loading && !searched" :rows="6" label="Carregando vendas…" />
       <div v-else-if="searched && vendas.length === 0" class="panel">
         <EmptyState icon="chart" label="Nenhuma venda no período" hint="Escolha outro período nos filtros." />
+      </div>
+      <div v-else-if="tabela" class="panel overflow-x-auto" :class="{ 'opacity-60': loading }">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th scope="col">Nº</th>
+              <th scope="col">Data</th>
+              <th scope="col">Cliente</th>
+              <th scope="col" class="text-right">Itens</th>
+              <th scope="col" class="text-right">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="v in visiveis" :key="v.pedido" class="cursor-pointer" @click="abrirVenda(v)">
+              <td>
+                <button type="button" class="font-semibold tabular-nums hover:underline" :aria-label="`Abrir venda ${v.pedido}`" @click.stop="abrirVenda(v)">{{ v.pedido }}</button>
+              </td>
+              <td class="tabular-nums whitespace-nowrap">{{ mudadata(v.data) }}</td>
+              <td class="w-full max-w-0"><span class="block truncate font-medium">{{ v.fantasia }}</span></td>
+              <td class="text-right tabular-nums">{{ v.quantidade }}</td>
+              <td class="text-right font-semibold tabular-nums whitespace-nowrap">R$ {{ formatReal(v.total) }}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
       <ul v-else class="list" :class="{ 'opacity-60': loading }">
         <li v-for="v in visiveis" :key="v.pedido">

@@ -8,6 +8,8 @@ import ConsultaPedidosView from './ConsultaPedidosView.vue'
 import AgendaView from './AgendaView.vue'
 import ConsultaClientesView from './ConsultaClientesView.vue'
 import ConsultaProdutosView from './ConsultaProdutosView.vue'
+import ConsultaTitulosView from './ConsultaTitulosView.vue'
+import HistoricoVendasView from './HistoricoVendasView.vue'
 
 const desktop = vi.hoisted(() => ({ useDesktop: vi.fn(() => true) }))
 vi.mock('../composables/useDesktop', () => desktop)
@@ -164,5 +166,34 @@ describe('Pedidos em tabela', () => {
     await abrir(800)
     expect(host.querySelector('table')).toBeNull()
     expect(host.querySelector('ul.list')).not.toBeNull()
+  })
+})
+
+describe('Títulos e Histórico em tabela', () => {
+  const cabecalhos = () => [...host.querySelectorAll('thead th')].map((t) => t.textContent?.trim())
+
+  it('Títulos do cliente: tabela com a janela larga, lista com a estreita', async () => {
+    await inserir('titulos', { clifor: 1, numero: '11', valor: 10, vencimento: '2026-12-01', cobranca: 'BOLETO', empresa: 1 })
+    await inserir('titulos', { clifor: 1, numero: '12', valor: 20, vencimento: '2026-12-20', cobranca: 'BOLETO', empresa: 1 })
+    janela(1366)
+    await montar(ConsultaTitulosView, '20,00')
+    expect(cabecalhos()).toEqual(['Nº', 'Cobrança', 'Empresa', 'Vencimento', 'Valor'])
+    expect(host.querySelectorAll('tbody tr')).toHaveLength(2)
+    expect(host.querySelector('tbody tr td.text-danger-700')?.textContent).toContain('01/12/2026')
+    app!.unmount()
+    host.remove()
+    janela(800)
+    await montar(ConsultaTitulosView, 'Nº 12')
+    expect(host.querySelector('table')).toBeNull()
+  })
+
+  it('Histórico de vendas: tabela e a linha abre a venda', async () => {
+    await inserir('histvenda', { clifor: 1, lancto: 1, pedido: 501, data: '2026-12-02', total: 300, quantidade: 3 })
+    await inserir('histitens', { lancto: 1, pedido: 501, produto: 'A', faturamento: 'S', quant: 3, vltotal: 300 })
+    janela(1366)
+    await montar(HistoricoVendasView, 'Alfa')
+    expect(cabecalhos()).toEqual(['Nº', 'Data', 'Cliente', 'Itens', 'Total'])
+    ;(host.querySelector('tbody tr td:nth-child(3)') as HTMLElement).click()
+    expect(router.push).toHaveBeenCalled()
   })
 })
