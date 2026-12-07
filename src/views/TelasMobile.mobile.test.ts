@@ -102,7 +102,9 @@ it('Sincronizar', async () => {
 })
 
 it('Configuração', async () => {
-  expect(await montar(ConfigView, 'Servidor')).toMatchSnapshot()
+  // A hora da compilação muda a cada execução dos testes.
+  const html = (await montar(ConfigView, 'Servidor')).replace(/compilada em [^<]*/, 'compilada em (data)')
+  expect(html).toMatchSnapshot()
 })
 
 it('Visão geral (OS)', async () => {
