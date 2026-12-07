@@ -10,7 +10,7 @@ import Icon from '../components/Icon.vue'
 import SelectField from '../components/SelectField.vue'
 import PeriodField from '../components/PeriodField.vue'
 import Segmented from '../components/Segmented.vue'
-import Sheet from '../components/Sheet.vue'
+import PainelFiltros from '../components/desktop/PainelFiltros.vue'
 import { formatReal } from '../lib/format'
 import { formatPeriodo, hojeISO, primeiroDiaMesISO } from '../lib/periodo'
 import { call } from '../services/sync/context'
@@ -19,6 +19,7 @@ import { comandoMetas, linhasMetas, type MetaRow } from '../services/metas'
 import { useAuthStore } from '../stores/auth'
 import { useToast } from '../composables/useToast'
 import { useFilters } from '../composables/useFilters'
+import { useDesktop } from '../composables/useDesktop'
 
 interface Opt {
   codigo: string
@@ -29,6 +30,8 @@ const auth = useAuthStore()
 const { notify } = useToast()
 
 const DEFAULTS = { dtInicial: primeiroDiaMesISO(), dtFinal: hojeISO(), grupo: '', marca: '', faturamento: 'S' }
+// No desktop os filtros ficam numa barra na página (PainelFiltros), sem o botão Filtros.
+const desktop = useDesktop()
 const { filtros, draft, show: showFiltros, abrir: abrirFiltros, aplicar: aplicarFiltros, limpar: limparFiltros, remover: removerFiltro } =
   useFilters(DEFAULTS, () => buscar())
 
@@ -163,11 +166,38 @@ onMounted(async () => {
 <template>
   <AppShell title="Objetivos">
     <template #actions>
-      <FilterButton :count="activeCount" class="mr-1" @click="abrirFiltros" />
+      <FilterButton v-if="!desktop" :count="activeCount" class="mr-1" @click="abrirFiltros" />
     </template>
 
     <div class="page">
-      <FilterChips :items="chips" @remove="removerFiltro" @open="abrirFiltros" />
+      <FilterChips v-if="!desktop" :items="chips" @remove="removerFiltro" @open="abrirFiltros" />
+      <PainelFiltros :open="showFiltros" title="Filtrar objetivos" @close="showFiltros = false" @limpar="limparFiltros">
+        <div class="space-y-5 desk:flex desk:flex-wrap desk:items-end desk:gap-4 desk:space-y-0">
+          <PeriodField v-model:ini="draft.dtInicial" v-model:fim="draft.dtFinal" />
+          <label class="block desk:w-60">
+            <span class="label">Grupo</span>
+            <SelectField v-model="draft.grupo" :options="[{ value: '', label: 'Todos os grupos' }, ...grupos.map((g) => ({ value: g.codigo, label: g.descricao }))]" title="Selecionar grupo" />
+          </label>
+          <label class="block desk:w-60">
+            <span class="label">Marca</span>
+            <SelectField v-model="draft.marca" :options="[{ value: '', label: 'Todas as marcas' }, ...marcas.map((m) => ({ value: m.codigo, label: m.descricao }))]" title="Selecionar marca" />
+          </label>
+          <div>
+            <span class="label">Faturamento</span>
+            <Segmented
+              v-model="draft.faturamento"
+              :options="[{ value: 'S', label: 'Sim' }, { value: 'N', label: 'Não' }]"
+              label="Faturamento"
+            />
+          </div>
+        </div>
+        <template #footer>
+          <div class="flex gap-2">
+            <button class="btn btn-ghost" @click="limparFiltros">Limpar</button>
+            <button class="btn btn-primary flex-1" @click="aplicarFiltros">Aplicar filtros</button>
+          </div>
+        </template>
+      </PainelFiltros>
 
       <LoadingState v-if="loading && !searched" :rows="4" label="Consultando objetivos no servidor…" />
 
@@ -302,33 +332,5 @@ onMounted(async () => {
         </div>
       </template>
     </div>
-
-    <Sheet :open="showFiltros" title="Filtrar objetivos" @close="showFiltros = false">
-      <div class="space-y-5">
-        <PeriodField v-model:ini="draft.dtInicial" v-model:fim="draft.dtFinal" />
-        <label class="block">
-          <span class="label">Grupo</span>
-          <SelectField v-model="draft.grupo" :options="[{ value: '', label: 'Todos os grupos' }, ...grupos.map((g) => ({ value: g.codigo, label: g.descricao }))]" title="Selecionar grupo" />
-        </label>
-        <label class="block">
-          <span class="label">Marca</span>
-          <SelectField v-model="draft.marca" :options="[{ value: '', label: 'Todas as marcas' }, ...marcas.map((m) => ({ value: m.codigo, label: m.descricao }))]" title="Selecionar marca" />
-        </label>
-        <div>
-          <span class="label">Faturamento</span>
-          <Segmented
-            v-model="draft.faturamento"
-            :options="[{ value: 'S', label: 'Sim' }, { value: 'N', label: 'Não' }]"
-            label="Faturamento"
-          />
-        </div>
-      </div>
-      <template #footer>
-        <div class="flex gap-2">
-          <button class="btn btn-ghost" @click="limparFiltros">Limpar</button>
-          <button class="btn btn-primary flex-1" @click="aplicarFiltros">Aplicar filtros</button>
-        </div>
-      </template>
-    </Sheet>
   </AppShell>
 </template>

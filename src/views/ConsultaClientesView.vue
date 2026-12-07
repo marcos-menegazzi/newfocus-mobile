@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useAoVoltar } from '../composables/useAoVoltar'
 import { useFilters } from '../composables/useFilters'
+import { useDesktop } from '../composables/useDesktop'
 import { useListaProgressiva } from '../composables/useListaProgressiva'
 import { RouterLink } from 'vue-router'
 import AppShell from '../components/AppShell.vue'
@@ -15,6 +16,7 @@ import SelectField from '../components/SelectField.vue'
 import SearchField from '../components/SearchField.vue'
 import Segmented from '../components/Segmented.vue'
 import Sheet from '../components/Sheet.vue'
+import PainelFiltros from '../components/desktop/PainelFiltros.vue'
 import { buscarClientes, type ClienteRow } from '../services/clientes'
 import { periodoMes } from '../lib/periodo'
 import { abrirSeletor } from '../lib/picker'
@@ -54,6 +56,8 @@ const auth = useAuthStore()
 const { notify } = useToast()
 
 const DEFAULTS = { col: 'fantasia', positivado: 'todos', titulos: false }
+// No desktop os filtros ficam numa barra na página (PainelFiltros), sem o botão Filtros.
+const desktop = useDesktop()
 const { filtros, draft, show: showFiltros, abrir: abrirFiltros, aplicar: aplicarFiltros, limpar: limparFiltros, remover: removerFiltro } =
   useFilters(DEFAULTS, () => buscar())
 
@@ -161,7 +165,7 @@ async function buscarGarantias() {
 <template>
   <AppShell title="Clientes" :subtitle="searched ? `${clientes.length} ${clientes.length === 1 ? 'encontrado' : 'encontrados'}` : undefined">
     <template #actions>
-      <FilterButton :count="chips.length" class="mr-1" @click="abrirFiltros" />
+      <FilterButton v-if="!desktop" :count="chips.length" class="mr-1" @click="abrirFiltros" />
       <RouterLink :to="{ name: 'cliente-novo' }" class="icon-btn" aria-label="Novo cliente">
         <Icon name="user-plus" :size="22" />
       </RouterLink>
@@ -170,8 +174,30 @@ async function buscarGarantias() {
     <div class="page">
       <div class="space-y-3">
         <SearchField v-model="search" :placeholder="placeholder" @submit="buscar" />
-        <FilterChips :items="chips" @remove="removerFiltro" @open="abrirFiltros" />
+        <FilterChips v-if="!desktop" :items="chips" @remove="removerFiltro" @open="abrirFiltros" />
       </div>
+      <PainelFiltros :open="showFiltros" title="Filtrar clientes" @close="showFiltros = false" @limpar="limparFiltros">
+        <div class="space-y-5 desk:flex desk:flex-wrap desk:items-end desk:gap-4 desk:space-y-0">
+          <label class="block desk:w-60">
+            <span class="label">Buscar em</span>
+            <SelectField v-model="draft.col" :options="COL_OPTIONS" title="Buscar em" />
+          </label>
+          <div>
+            <span class="label">Positivação no mês</span>
+            <Segmented v-model="draft.positivado" :options="POSITIVADO_OPTIONS" label="Positivação no mês" />
+          </div>
+          <label class="switch-row rounded-xl border border-ink-200 px-4 py-2">
+            <span class="text-[15px] font-medium">Só com títulos em aberto</span>
+            <input v-model="draft.titulos" type="checkbox" class="switch" />
+          </label>
+        </div>
+        <template #footer>
+          <div class="flex gap-2">
+            <button class="btn btn-ghost" @click="limparFiltros">Limpar</button>
+            <button class="btn btn-primary flex-1" @click="aplicarFiltros">Aplicar filtros</button>
+          </div>
+        </template>
+      </PainelFiltros>
 
       <LoadingState v-if="loading && !searched" :rows="6" label="Carregando clientes…" />
       <div v-else-if="searched && clientes.length === 0" class="panel">
@@ -227,29 +253,6 @@ async function buscarGarantias() {
       </ul>
       <div v-if="temMais" ref="sentinela" class="h-px" aria-hidden="true" />
     </div>
-
-    <Sheet :open="showFiltros" title="Filtrar clientes" @close="showFiltros = false">
-      <div class="space-y-5">
-        <label class="block">
-          <span class="label">Buscar em</span>
-          <SelectField v-model="draft.col" :options="COL_OPTIONS" title="Buscar em" />
-        </label>
-        <div>
-          <span class="label">Positivação no mês</span>
-          <Segmented v-model="draft.positivado" :options="POSITIVADO_OPTIONS" label="Positivação no mês" />
-        </div>
-        <label class="switch-row rounded-xl border border-ink-200 px-4 py-2">
-          <span class="text-[15px] font-medium">Só com títulos em aberto</span>
-          <input v-model="draft.titulos" type="checkbox" class="switch" />
-        </label>
-      </div>
-      <template #footer>
-        <div class="flex gap-2">
-          <button class="btn btn-ghost" @click="limparFiltros">Limpar</button>
-          <button class="btn btn-primary flex-1" @click="aplicarFiltros">Aplicar filtros</button>
-        </div>
-      </template>
-    </Sheet>
 
     <Sheet :open="garantias" title="Garantias" :subtitle="gClient?.fantasia" size="tall" @close="garantias = false">
       <div class="grid grid-cols-2 gap-3">

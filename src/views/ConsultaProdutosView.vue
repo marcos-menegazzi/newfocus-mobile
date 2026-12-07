@@ -11,7 +11,7 @@ import PositivadoChip from '../components/PositivadoChip.vue'
 import SelectField from '../components/SelectField.vue'
 import SearchField from '../components/SearchField.vue'
 import Segmented from '../components/Segmented.vue'
-import Sheet from '../components/Sheet.vue'
+import PainelFiltros from '../components/desktop/PainelFiltros.vue'
 import { query } from '../db/connection'
 import { formatNumero } from '../lib/format'
 import { periodoMes } from '../lib/periodo'
@@ -20,6 +20,7 @@ import { useAuthStore } from '../stores/auth'
 import { useToast } from '../composables/useToast'
 import { useAoVoltar } from '../composables/useAoVoltar'
 import { useFilters } from '../composables/useFilters'
+import { useDesktop } from '../composables/useDesktop'
 
 const COL_OPTIONS = [
   { value: 'descred', label: 'Descrição reduzida' },
@@ -44,6 +45,8 @@ const auth = useAuthStore()
 const { notify } = useToast()
 
 const DEFAULTS = { col: 'descred', positivado: 'todos', empresa: '', limit: 10 }
+// No desktop os filtros ficam numa barra na página (PainelFiltros), sem o botão Filtros.
+const desktop = useDesktop()
 const { filtros, draft, show: showFiltros, abrir: abrirFiltros, aplicar: aplicarFiltros, limpar: limparFiltros, remover: removerFiltro } =
   useFilters(DEFAULTS, () => resetAndBuscar())
 
@@ -120,14 +123,40 @@ useAoVoltar(buscar)
 <template>
   <AppShell title="Produtos">
     <template #actions>
-      <FilterButton :count="chips.length" class="mr-1" @click="abrirFiltros" />
+      <FilterButton v-if="!desktop" :count="chips.length" class="mr-1" @click="abrirFiltros" />
     </template>
 
     <div class="page">
       <div class="space-y-3">
         <SearchField v-model="search" :placeholder="placeholder" @submit="resetAndBuscar" />
-        <FilterChips :items="chips" @remove="removerFiltro" @open="abrirFiltros" />
+        <FilterChips v-if="!desktop" :items="chips" @remove="removerFiltro" @open="abrirFiltros" />
       </div>
+      <PainelFiltros :open="showFiltros" title="Filtrar produtos" @close="showFiltros = false" @limpar="limparFiltros">
+        <div class="space-y-5 desk:flex desk:flex-wrap desk:items-end desk:gap-4 desk:space-y-0">
+          <label class="block desk:w-60">
+            <span class="label">Buscar em</span>
+            <SelectField v-model="draft.col" :options="COL_OPTIONS" title="Buscar em" />
+          </label>
+          <div>
+            <span class="label">Positivação no mês</span>
+            <Segmented v-model="draft.positivado" :options="POSITIVADO_OPTIONS" label="Positivação no mês" />
+          </div>
+          <label class="block desk:w-60">
+            <span class="label">Empresa</span>
+            <SelectField v-model="draft.empresa" :options="[{ value: '', label: 'Todas as empresas' }, ...empresas.map((e) => ({ value: String(e.empresa), label: e.fantasia }))]" title="Selecionar empresa" />
+          </label>
+          <label class="block desk:w-60">
+            <span class="label">Itens por página</span>
+            <SelectField v-model="draft.limit" :options="LIMITS.map((l) => ({ value: l, label: String(l) }))" title="Itens por página" />
+          </label>
+        </div>
+        <template #footer>
+          <div class="flex gap-2">
+            <button class="btn btn-ghost" @click="limparFiltros">Limpar</button>
+            <button class="btn btn-primary flex-1" @click="aplicarFiltros">Aplicar filtros</button>
+          </div>
+        </template>
+      </PainelFiltros>
 
       <LoadingState v-if="loading && !searched" :rows="6" label="Carregando produtos…" />
       <div v-else-if="searched && produtos.length === 0" class="panel">
@@ -164,32 +193,5 @@ useAoVoltar(buscar)
         </button>
       </nav>
     </div>
-
-    <Sheet :open="showFiltros" title="Filtrar produtos" @close="showFiltros = false">
-      <div class="space-y-5">
-        <label class="block">
-          <span class="label">Buscar em</span>
-          <SelectField v-model="draft.col" :options="COL_OPTIONS" title="Buscar em" />
-        </label>
-        <div>
-          <span class="label">Positivação no mês</span>
-          <Segmented v-model="draft.positivado" :options="POSITIVADO_OPTIONS" label="Positivação no mês" />
-        </div>
-        <label class="block">
-          <span class="label">Empresa</span>
-          <SelectField v-model="draft.empresa" :options="[{ value: '', label: 'Todas as empresas' }, ...empresas.map((e) => ({ value: String(e.empresa), label: e.fantasia }))]" title="Selecionar empresa" />
-        </label>
-        <label class="block">
-          <span class="label">Itens por página</span>
-          <SelectField v-model="draft.limit" :options="LIMITS.map((l) => ({ value: l, label: String(l) }))" title="Itens por página" />
-        </label>
-      </div>
-      <template #footer>
-        <div class="flex gap-2">
-          <button class="btn btn-ghost" @click="limparFiltros">Limpar</button>
-          <button class="btn btn-primary flex-1" @click="aplicarFiltros">Aplicar filtros</button>
-        </div>
-      </template>
-    </Sheet>
   </AppShell>
 </template>

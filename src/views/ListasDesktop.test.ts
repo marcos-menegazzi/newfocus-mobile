@@ -1,0 +1,88 @@
+// As listas no modo desktop (app Tauri): filtros em barra, grades e tabelas.
+import { createPinia, setActivePinia } from 'pinia'
+import { createApp, h, type Component } from 'vue'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { abrirBanco, inserir } from '../test/sqlite'
+import { useAuthStore } from '../stores/auth'
+import ConsultaPedidosView from './ConsultaPedidosView.vue'
+import AgendaView from './AgendaView.vue'
+
+const desktop = vi.hoisted(() => ({ useDesktop: vi.fn(() => true) }))
+vi.mock('../composables/useDesktop', () => desktop)
+const router = vi.hoisted(() => ({ push: vi.fn(), back: vi.fn(), replace: vi.fn() }))
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ params: { idcliente: '1' }, query: { fantasia: 'Alfa' } }),
+  useRouter: () => router,
+  RouterLink: { props: ['to'], render() { return h('a', { href: '#' }, (this as any).$slots.default?.()) } },
+}))
+vi.mock('../components/Sidebar.vue', () => ({ default: { render: () => null } }))
+vi.mock('../db/connection', () => import('../test/sqlite'))
+
+let app: ReturnType<typeof createApp> | null = null
+let host: HTMLElement
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-07T10:00:00'))
+  await abrirBanco()
+  await inserir('clifor', { clifor: 1, codigo: 1, fantasia: 'Alfa', cidade: 'Joinville' })
+  await inserir('clifor', { clifor: 2, codigo: 2, fantasia: 'Beta', cidade: 'Blumenau' })
+})
+
+afterEach(() => {
+  app?.unmount()
+  app = null
+  host?.remove()
+  document.body.innerHTML = ''
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  router.push.mockClear()
+  desktop.useDesktop.mockReturnValue(true)
+})
+
+async function montar(view: Component, espera: string) {
+  host = document.createElement('div')
+  document.body.appendChild(host)
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  useAuthStore().usuario = { codlic: 1, estoque: 'N' } as any
+  app = createApp(view).use(pinia)
+  app.mount(host)
+  await vi.waitFor(() => expect(host.textContent).toContain(espera))
+}
+
+const botao = (raiz: ParentNode, texto: string) =>
+  [...raiz.querySelectorAll('button')].find((b) => b.textContent?.trim() === texto) as HTMLButtonElement | undefined
+
+async function pedidos() {
+  await inserir('ped', { numpedido: '0000000001', clifor: 1, data: '2026-12-01', total: 100, status: 'A' })
+  await inserir('ped', { numpedido: '0000000002', clifor: 2, data: '2026-12-02', total: 250.5, status: 'V' })
+  for (const numpedido of ['0000000001', '0000000002']) await inserir('mped', { numpedido, codproduto: 'A', qtd: 1 })
+}
+
+describe('barra de filtros', () => {
+  it('em Pedidos os filtros ficam na página, sem botão Filtros nem folha, e aplicam na hora', async () => {
+    await pedidos()
+    await montar(ConsultaPedidosView, '0000000002')
+    const barra = host.querySelector('section[aria-label="Filtros"]')
+    expect(barra).not.toBeNull()
+    expect([...host.querySelectorAll('button')].some((b) => b.getAttribute('aria-label')?.startsWith('Filtros'))).toBe(false)
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull()
+    ;[...barra!.querySelectorAll('[role="radio"]')].find((r) => r.textContent?.trim() === 'Aguardando')!.dispatchEvent(new Event('click'))
+    await vi.waitFor(() => expect(host.textContent).not.toContain('0000000001'))
+    expect(host.textContent).toContain('0000000002')
+  })
+
+  it('na Agenda, escolher um cliente na folha de clientes aplica o filtro', async () => {
+    await inserir('visitas', { clifor: 1, data_agenda: '2026-12-07', hora: '09:00' })
+    await inserir('visitas', { clifor: 2, data_agenda: '2026-12-08' })
+    await montar(AgendaView, 'Beta')
+    const barra = host.querySelector('section[aria-label="Filtros"]')!
+    botao(barra, 'Todos os clientes')!.click()
+    await vi.waitFor(() => expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain('Selecionar cliente'))
+    const dialogo = document.body.querySelector('[role="dialog"]')!
+    ;[...dialogo.querySelectorAll('button')].find((b) => b.textContent?.includes('Alfa'))!.click()
+    await vi.waitFor(() => expect(host.textContent).not.toContain('Beta'))
+    expect(host.textContent).toContain('Alfa')
+  })
+})

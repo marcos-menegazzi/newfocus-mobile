@@ -12,6 +12,7 @@ import PeriodField from '../components/PeriodField.vue'
 import SearchField from '../components/SearchField.vue'
 import Segmented from '../components/Segmented.vue'
 import Sheet from '../components/Sheet.vue'
+import PainelFiltros from '../components/desktop/PainelFiltros.vue'
 import { query } from '../db/connection'
 import { mudadata } from '../lib/format'
 import { formatPeriodo, hojeISO, PRESETS_AGENDA, restoDaSemana } from '../lib/periodo'
@@ -30,6 +31,7 @@ import {
 import { useConfirm } from '../composables/useConfirm'
 import { useToast } from '../composables/useToast'
 import { useFilters } from '../composables/useFilters'
+import { useDesktop } from '../composables/useDesktop'
 
 interface ClienteRow {
   codigo: number
@@ -38,6 +40,8 @@ interface ClienteRow {
 
 const [INICIO, FIM] = restoDaSemana()
 const DEFAULTS = { dtInicial: INICIO, dtFinal: FIM, clifor: null as number | null, clienteNome: '' }
+// No desktop os filtros ficam numa barra na página (PainelFiltros), sem o botão Filtros.
+const desktop = useDesktop()
 const { filtros, draft, show: showFiltros, abrir: abrirFiltros, aplicar: aplicarFiltros, limpar: limparFiltros } =
   useFilters(DEFAULTS, () => buscar())
 
@@ -231,14 +235,43 @@ const PERIODOS = [
 <template>
   <AppShell title="Agenda de visitas">
     <template #actions>
-      <FilterButton :count="activeCount" class="mr-1" @click="abrirFiltros" />
+      <FilterButton v-if="!desktop" :count="activeCount" class="mr-1" @click="abrirFiltros" />
     </template>
 
     <div class="page">
       <button class="btn btn-primary w-full" @click="abrirVisita">
         <Icon name="plus" :size="18" /> Incluir visita
       </button>
-      <FilterChips :items="chips" @remove="removerFiltro" @open="abrirFiltros" />
+      <FilterChips v-if="!desktop" :items="chips" @remove="removerFiltro" @open="abrirFiltros" />
+      <PainelFiltros :open="showFiltros" title="Filtrar agenda" @close="showFiltros = false" @limpar="limparFiltros">
+        <div class="space-y-5 desk:flex desk:flex-wrap desk:items-end desk:gap-4 desk:space-y-0">
+          <PeriodField v-model:ini="draft.dtInicial" v-model:fim="draft.dtFinal" :presets="PRESETS_AGENDA" />
+          <div>
+            <span class="label">Cliente</span>
+            <div class="flex gap-2">
+              <button type="button" class="input text-left flex items-center justify-between gap-2" @click="abrirPicker('filtro')">
+                <span class="truncate" :class="draft.clienteNome ? '' : 'text-ink-400'">{{ draft.clienteNome || 'Todos os clientes' }}</span>
+                <Icon name="chevron-down" class="text-ink-500" />
+              </button>
+              <button
+                v-if="draft.clifor"
+                type="button"
+                class="icon-btn h-12 w-12 border border-field rounded-[10px]"
+                aria-label="Remover cliente do filtro"
+                @click="draft.clifor = null; draft.clienteNome = ''"
+              >
+                <Icon name="x" />
+              </button>
+            </div>
+          </div>
+        </div>
+        <template #footer>
+          <div class="flex gap-2">
+            <button class="btn btn-ghost" @click="limparFiltros">Limpar</button>
+            <button class="btn btn-primary flex-1" @click="aplicarFiltros">Aplicar filtros</button>
+          </div>
+        </template>
+      </PainelFiltros>
 
       <LoadingState v-if="loading && !searched" :rows="5" label="Carregando agenda…" />
       <div v-else-if="searched && lista.length === 0" class="panel">
@@ -270,36 +303,6 @@ const PERIODOS = [
         </section>
       </div>
     </div>
-
-    <Sheet :open="showFiltros" title="Filtrar agenda" @close="showFiltros = false">
-      <div class="space-y-5">
-        <PeriodField v-model:ini="draft.dtInicial" v-model:fim="draft.dtFinal" :presets="PRESETS_AGENDA" />
-        <div>
-          <span class="label">Cliente</span>
-          <div class="flex gap-2">
-            <button type="button" class="input text-left flex items-center justify-between gap-2" @click="abrirPicker('filtro')">
-              <span class="truncate" :class="draft.clienteNome ? '' : 'text-ink-400'">{{ draft.clienteNome || 'Todos os clientes' }}</span>
-              <Icon name="chevron-down" class="text-ink-500" />
-            </button>
-            <button
-              v-if="draft.clifor"
-              type="button"
-              class="icon-btn h-12 w-12 border border-field rounded-[10px]"
-              aria-label="Remover cliente do filtro"
-              @click="draft.clifor = null; draft.clienteNome = ''"
-            >
-              <Icon name="x" />
-            </button>
-          </div>
-        </div>
-      </div>
-      <template #footer>
-        <div class="flex gap-2">
-          <button class="btn btn-ghost" @click="limparFiltros">Limpar</button>
-          <button class="btn btn-primary flex-1" @click="aplicarFiltros">Aplicar filtros</button>
-        </div>
-      </template>
-    </Sheet>
 
     <Sheet :open="atd" title="Registrar atendimento" :subtitle="atdItem?.fantasia" @close="atd = false">
       <div class="space-y-4">

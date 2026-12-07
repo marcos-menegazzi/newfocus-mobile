@@ -10,13 +10,14 @@ import Icon from '../components/Icon.vue'
 import PeriodField from '../components/PeriodField.vue'
 import SearchField from '../components/SearchField.vue'
 import Segmented from '../components/Segmented.vue'
-import Sheet from '../components/Sheet.vue'
+import PainelFiltros from '../components/desktop/PainelFiltros.vue'
 import { query } from '../db/connection'
 import { formatReal, mudadata } from '../lib/format'
 import { formatPeriodo, hojeISO, primeiroDiaMesISO } from '../lib/periodo'
 import { useToast } from '../composables/useToast'
 import { useAoVoltar } from '../composables/useAoVoltar'
 import { useFilters } from '../composables/useFilters'
+import { useDesktop } from '../composables/useDesktop'
 import { useListaProgressiva } from '../composables/useListaProgressiva'
 
 const COLUMNS: Record<string, string> = {
@@ -41,6 +42,8 @@ const router = useRouter()
 const { notify } = useToast()
 
 const DEFAULTS = { col: 'pedido', datainicial: primeiroDiaMesISO(), datafinal: hojeISO(), faturamento: false }
+// No desktop os filtros ficam numa barra na página (PainelFiltros), sem o botão Filtros.
+const desktop = useDesktop()
 const { filtros, draft, show: showFiltros, abrir: abrirFiltros, aplicar: aplicarFiltros, limpar: limparFiltros, remover: removerFiltro } =
   useFilters(DEFAULTS, () => buscar())
 
@@ -111,7 +114,7 @@ function abrirVenda(v: VendaRow) {
 <template>
   <AppShell title="Histórico de vendas">
     <template #actions>
-      <FilterButton :count="activeCount" class="mr-1" @click="abrirFiltros" />
+      <FilterButton v-if="!desktop" :count="activeCount" class="mr-1" @click="abrirFiltros" />
     </template>
 
     <div class="page">
@@ -121,8 +124,30 @@ function abrirVenda(v: VendaRow) {
             :placeholder="filtros.col === 'pedido' ? 'Buscar por nº do pedido' : 'Buscar por cliente'"
             @submit="buscar"
           />
-        <FilterChips :items="chips" @remove="removerFiltro" @open="abrirFiltros" />
+        <FilterChips v-if="!desktop" :items="chips" @remove="removerFiltro" @open="abrirFiltros" />
       </div>
+      <PainelFiltros :open="showFiltros" title="Filtrar vendas" @close="showFiltros = false" @limpar="limparFiltros">
+        <div class="space-y-5 desk:flex desk:flex-wrap desk:items-end desk:gap-4 desk:space-y-0">
+          <PeriodField v-model:ini="draft.datainicial" v-model:fim="draft.datafinal" />
+          <div>
+            <span class="label">Buscar em</span>
+            <Segmented v-model="draft.col" :options="COL_OPTIONS" label="Buscar em" />
+          </div>
+          <label class="switch-row rounded-xl border border-ink-200 px-4 py-2">
+            <span>
+              <span class="block text-[15px] font-medium">Somente itens faturados</span>
+              <span class="meta">Ignora itens ainda não faturados.</span>
+            </span>
+            <input v-model="draft.faturamento" type="checkbox" class="switch" />
+          </label>
+        </div>
+        <template #footer>
+          <div class="flex gap-2">
+            <button class="btn btn-ghost" @click="limparFiltros">Limpar</button>
+            <button class="btn btn-primary flex-1" @click="aplicarFiltros">Aplicar filtros</button>
+          </div>
+        </template>
+      </PainelFiltros>
 
       <section v-if="searched && vendas.length" class="panel grid grid-cols-2 divide-x divide-ink-100">
         <div class="px-4 py-3.5">
@@ -156,28 +181,5 @@ function abrirVenda(v: VendaRow) {
       </ul>
       <div v-if="temMais" ref="sentinela" class="h-px" aria-hidden="true" />
     </div>
-
-    <Sheet :open="showFiltros" title="Filtrar vendas" @close="showFiltros = false">
-      <div class="space-y-5">
-        <PeriodField v-model:ini="draft.datainicial" v-model:fim="draft.datafinal" />
-        <div>
-          <span class="label">Buscar em</span>
-          <Segmented v-model="draft.col" :options="COL_OPTIONS" label="Buscar em" />
-        </div>
-        <label class="switch-row rounded-xl border border-ink-200 px-4 py-2">
-          <span>
-            <span class="block text-[15px] font-medium">Somente itens faturados</span>
-            <span class="meta">Ignora itens ainda não faturados.</span>
-          </span>
-          <input v-model="draft.faturamento" type="checkbox" class="switch" />
-        </label>
-      </div>
-      <template #footer>
-        <div class="flex gap-2">
-          <button class="btn btn-ghost" @click="limparFiltros">Limpar</button>
-          <button class="btn btn-primary flex-1" @click="aplicarFiltros">Aplicar filtros</button>
-        </div>
-      </template>
-    </Sheet>
   </AppShell>
 </template>

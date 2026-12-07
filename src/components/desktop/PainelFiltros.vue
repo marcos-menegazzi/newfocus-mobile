@@ -13,7 +13,8 @@ const desktop = useDesktop()
 
 <template>
   <section v-if="desktop" aria-label="Filtros" class="panel flex flex-wrap items-end gap-4 p-4">
-    <div class="min-w-0 flex-1">
+    <!-- Na barra há espaço: as opções dos segmentados não quebram linha. -->
+    <div class="min-w-0 flex-1 [&_[role=radio]]:whitespace-nowrap">
       <slot />
     </div>
     <button type="button" class="btn btn-ghost btn-sm" @click="emit('limpar')">

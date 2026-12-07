@@ -9,7 +9,7 @@ import FilterChips, { type Chip } from '../components/FilterChips.vue'
 import Icon from '../components/Icon.vue'
 import SearchField from '../components/SearchField.vue'
 import Segmented from '../components/Segmented.vue'
-import Sheet from '../components/Sheet.vue'
+import PainelFiltros from '../components/desktop/PainelFiltros.vue'
 import StatusChip from '../components/StatusChip.vue'
 import { query } from '../db/connection'
 import { formatReal, mudadata } from '../lib/format'
@@ -18,6 +18,7 @@ import { abrirDanfe, emitirNfe, emitirBoleto, reenviarPedido } from '../services
 import { useToast } from '../composables/useToast'
 import { useAoVoltar } from '../composables/useAoVoltar'
 import { useFilters } from '../composables/useFilters'
+import { useDesktop } from '../composables/useDesktop'
 import { useListaProgressiva } from '../composables/useListaProgressiva'
 import { useOcupado } from '../composables/useOcupado'
 
@@ -62,6 +63,8 @@ const router = useRouter()
 const { notify } = useToast()
 
 const DEFAULTS = { col: 'numpedido', status: '' }
+// No desktop os filtros ficam numa barra na página (PainelFiltros), sem o botão Filtros.
+const desktop = useDesktop()
 const { filtros, draft, show: showFiltros, abrir: abrirFiltros, aplicar: aplicarFiltros, limpar: limparFiltros, remover: removerFiltro } =
   useFilters(DEFAULTS, () => buscar())
 
@@ -184,7 +187,7 @@ async function reenviarMarcados() {
 <template>
   <AppShell title="Pedidos" :subtitle="searched ? `${pedidos.length} ${pedidos.length === 1 ? 'pedido' : 'pedidos'}` : undefined">
     <template #actions>
-      <FilterButton :count="chips.length" @click="abrirFiltros" />
+      <FilterButton v-if="!desktop" :count="chips.length" @click="abrirFiltros" />
       <RouterLink :to="{ name: 'pedido-novo' }" class="btn btn-primary btn-sm mr-1">
         <Icon name="plus" :size="18" /> Novo
       </RouterLink>
@@ -197,8 +200,37 @@ async function reenviarMarcados() {
             :placeholder="placeholder"
             @submit="buscar"
           />
-        <FilterChips :items="chips" @remove="removerFiltro" @open="abrirFiltros" />
+        <FilterChips v-if="!desktop" :items="chips" @remove="removerFiltro" @open="abrirFiltros" />
       </div>
+      <PainelFiltros :open="showFiltros" title="Filtrar pedidos" @close="showFiltros = false" @limpar="limparFiltros">
+        <div class="space-y-5 desk:flex desk:flex-wrap desk:items-end desk:gap-4 desk:space-y-0">
+          <div>
+            <span class="label">Buscar em</span>
+            <Segmented v-model="draft.col" :options="COL_OPTIONS" label="Buscar em" />
+          </div>
+          <div>
+            <span class="label">Situação</span>
+            <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Situação">
+              <button
+                v-for="o in STATUS_OPTIONS"
+                :key="o.value"
+                type="button"
+                role="radio"
+                :aria-checked="draft.status === o.value"
+                class="min-h-11 px-4 rounded-full border text-sm font-medium transition-colors"
+                :class="draft.status === o.value ? 'bg-brand-600 border-brand-600 text-white' : 'bg-surface border-field text-ink-700 active:bg-ink-50'"
+                @click="draft.status = o.value"
+              >{{ o.label }}</button>
+            </div>
+          </div>
+        </div>
+        <template #footer>
+          <div class="flex gap-2">
+            <button class="btn btn-ghost" @click="limparFiltros">Limpar</button>
+            <button class="btn btn-primary flex-1" @click="aplicarFiltros">Aplicar filtros</button>
+          </div>
+        </template>
+      </PainelFiltros>
 
       <LoadingState v-if="loading && !searched" :rows="6" label="Carregando pedidos…" />
       <div v-else-if="searched && pedidos.length === 0" class="panel">
@@ -261,35 +293,5 @@ async function reenviarMarcados() {
         <Icon name="send" :size="18" /> Reenviar {{ reenviaveis.length }} {{ reenviaveis.length === 1 ? 'marcado' : 'marcados' }}
       </button>
     </template>
-
-    <Sheet :open="showFiltros" title="Filtrar pedidos" @close="showFiltros = false">
-      <div class="space-y-5">
-        <div>
-          <span class="label">Buscar em</span>
-          <Segmented v-model="draft.col" :options="COL_OPTIONS" label="Buscar em" />
-        </div>
-        <div>
-          <span class="label">Situação</span>
-          <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Situação">
-            <button
-              v-for="o in STATUS_OPTIONS"
-              :key="o.value"
-              type="button"
-              role="radio"
-              :aria-checked="draft.status === o.value"
-              class="min-h-11 px-4 rounded-full border text-sm font-medium transition-colors"
-              :class="draft.status === o.value ? 'bg-brand-600 border-brand-600 text-white' : 'bg-surface border-field text-ink-700 active:bg-ink-50'"
-              @click="draft.status = o.value"
-            >{{ o.label }}</button>
-          </div>
-        </div>
-      </div>
-      <template #footer>
-        <div class="flex gap-2">
-          <button class="btn btn-ghost" @click="limparFiltros">Limpar</button>
-          <button class="btn btn-primary flex-1" @click="aplicarFiltros">Aplicar filtros</button>
-        </div>
-      </template>
-    </Sheet>
   </AppShell>
 </template>
