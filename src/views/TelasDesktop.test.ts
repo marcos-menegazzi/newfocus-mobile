@@ -99,8 +99,6 @@ describe('largura de leitura', () => {
     ['Produto', ProdutoView, 'Tabela A'],
     ['Título', TituloView, 'Parcela um'],
     ['Venda', VendaView, '1 item'],
-    ['Sincronizar', SyncView, 'Aguardando envio'],
-    ['Configuração', ConfigView, 'Servidor'],
     ['Visão geral (OS)', OsView, 'OS 10'],
     ['Diário de obra', DiarioView, 'Horários'],
     ['Lançar despesa', DespesasView, 'Foto da nota fiscal'],
@@ -132,17 +130,6 @@ describe('duas colunas a partir de xl', () => {
     await montar(ProdutoView, 'Tabela A')
     emColunas(host.querySelector('section.panel')!, secao('Preços'))
     emColunas(secao('Estoque'), secao('Observação'))
-  })
-
-  it('Sincronizar: sincronização | aguardando envio e restaurar', async () => {
-    await montar(SyncView, 'Aguardando envio')
-    emColunas(host.querySelector('section.panel')!, secao('Aguardando envio'))
-    emColunas(host.querySelector('section.panel')!, secao('Restaurar o aplicativo'))
-  })
-
-  it('Configuração: servidor | informações', async () => {
-    await montar(ConfigView, 'Servidor')
-    emColunas(secao('Servidor'), host.querySelector('dl')!)
   })
 
   it('Visão geral (OS): hoje | últimos lançamentos', async () => {
@@ -182,23 +169,123 @@ describe('duas colunas a partir de xl', () => {
   })
 })
 
+/** Simula a largura da janela para os `useTelaLarga` (matchMedia com min-width). */
+function janela(largura: number) {
+  window.matchMedia = ((q: string) => ({
+    matches: largura >= Number(q.match(/min-width:\s*(\d+)px/)?.[1] ?? 0),
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  })) as any
+}
+
 describe('Início', () => {
-  it('até 1280 px, conta, indicadores e atalhos | últimos pedidos', async () => {
+  afterEach(() => { delete (window as any).matchMedia })
+
+  it('conta e sincronização numa faixa, indicadores com os atalhos à direita e os pedidos embaixo', async () => {
     await inserir('ped', { idpedido: 1, numpedido: '0000000001', clifor: 1, data: '2026-12-05', total: 120, status: 'F' })
     await montar(HomeView, 'Últimos pedidos')
     await vi.waitFor(() => expect(host.textContent).toContain('Alfa'))
-    expect(host.querySelector('.page')!.classList).toContain('desk:max-w-[80rem]')
-    const ultimos = secao('Últimos pedidos')
-    emColunas(host.querySelector('section[aria-label="Conta e sincronização"]')!, ultimos)
-    emColunas(host.querySelector('section[aria-labelledby="hero-title"]')!, ultimos)
+    const page = host.querySelector('.page')!
+    // A largura de Pedidos: a do shell, sem limite próprio.
+    expect(page.className).toBe('page')
+
+    const faixa = host.querySelector('section[aria-label="Conta e sincronização"]')!
+    expect(faixa.classList).toContain('desk:lg:flex')
+    expect(faixa.parentElement).toBe(page)
+
+    // Indicadores e atalhos lado a lado, os atalhos na coluna estreita da direita.
+    const hero = host.querySelector('section[aria-labelledby="hero-title"]')!
+    const grade = hero.parentElement!
+    expect(grade.classList).toContain('md:grid')
+    expect(grade.classList).toContain('md:grid-cols-[minmax(0,1fr)_16rem]')
     const atalho = [...host.querySelectorAll('a')].find((a) => a.textContent?.includes('Novo cliente'))!
-    emColunas(atalho, ultimos)
+    expect(atalho.parentElement!.parentElement).toBe(grade)
+    expect(atalho.parentElement!.classList).toContain('desk:md:grid-cols-1')
+
+    // Os últimos pedidos ficam embaixo, na largura toda.
+    const ultimos = secao('Últimos pedidos')
+    expect(ultimos.parentElement).toBe(page)
+    expect(faixa.compareDocumentPosition(ultimos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(grade.compareDocumentPosition(ultimos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(ultimos.querySelector('table')).toBeNull()
   })
 
-  it('sem pedidos, o estado vazio fica na coluna da direita', async () => {
+  it('com a janela a partir de 1024 px, os últimos pedidos viram tabela', async () => {
+    janela(1280)
+    await inserir('ped', { idpedido: 1, numpedido: '0000000001', clifor: 1, data: '2026-12-05', total: 120, status: 'F' })
+    await montar(HomeView, 'Últimos pedidos')
+    await vi.waitFor(() => expect(host.querySelector('table.tabela')).not.toBeNull())
+    const linha = host.querySelector('tbody tr')!
+    expect(linha.textContent).toContain('0000000001')
+    expect(linha.textContent).toContain('Alfa')
+    expect(linha.textContent).toContain('120,00')
+    expect(linha.textContent).toContain('Finalizado')
+    expect(host.querySelector('[aria-label="Abrir pedido 0000000001"]')).not.toBeNull()
+  })
+
+  it('abaixo de 1024 px, os últimos pedidos continuam em lista', async () => {
+    janela(1000)
+    await inserir('ped', { idpedido: 1, numpedido: '0000000001', clifor: 1, data: '2026-12-05', total: 120, status: 'F' })
+    await montar(HomeView, 'Últimos pedidos')
+    await vi.waitFor(() => expect(host.textContent).toContain('Alfa'))
+    expect(host.querySelector('table')).toBeNull()
+    expect(secao('Últimos pedidos').querySelector('ul.list')).not.toBeNull()
+  })
+
+  it('a faixa de sincronização fala em clicar, não em tocar', async () => {
+    await inserir('ped', { idpedido: 1, numpedido: '0000000001', clifor: 1, data: '2026-12-05', total: 120, status: 'F' })
+    await montar(HomeView, 'aguardando envio')
+    const faixa = host.querySelector('section[aria-label="Conta e sincronização"]')!
+    expect(faixa.textContent).toContain('Clique para sincronizar')
+    expect(faixa.textContent).not.toContain('Toque')
+  })
+
+  it('sem pedidos, o estado vazio fica embaixo, na largura toda', async () => {
     await montar(HomeView, 'Nenhum pedido ainda')
-    const vazio = [...host.querySelectorAll('p')].find((p) => p.textContent?.includes('Nenhum pedido ainda'))!
-    emColunas(host.querySelector('section[aria-labelledby="hero-title"]')!, vazio)
+    expect(secao('Últimos pedidos').parentElement).toBe(host.querySelector('.page'))
+  })
+})
+
+describe('Sincronizar', () => {
+  it('usa a mesma largura de Pedidos (a do shell, sem limite próprio)', async () => {
+    await montar(SyncView, 'Aguardando envio')
+    expect(host.querySelector('.page')!.className).toBe('page')
+  })
+
+  it('o botão fica na linha do estado e as opções em grade', async () => {
+    await montar(SyncView, 'Aguardando envio')
+    const painel = host.querySelector('section.panel')!
+    expect(painel.classList).toContain('desk:md:grid')
+    const botao = [...painel.querySelectorAll('button')].find((b) => b.textContent?.includes('Sincronizar agora'))!
+    expect(botao.classList).toContain('desk:md:row-start-1')
+    expect(botao.classList).toContain('desk:md:w-auto')
+    const opcoes = painel.querySelector('fieldset > div')!
+    expect(opcoes.children).toHaveLength(6)
+    expect(opcoes.classList).toContain('desk:md:grid-cols-2')
+    expect(opcoes.classList).toContain('desk:xl:grid-cols-3')
+  })
+
+  it('as pendências ficam lado a lado e o Restaurar numa linha, com o texto agrupado', async () => {
+    await montar(SyncView, 'Aguardando envio')
+    expect(secao('Aguardando envio').querySelector('ul')!.classList).toContain('desk:lg:grid-cols-3')
+    const restaurar = secao('Restaurar o aplicativo')
+    expect(restaurar.classList).toContain('desk:md:flex')
+    const texto = restaurar.querySelector('h2')!.parentElement!
+    expect(texto).not.toBe(restaurar)
+    expect(texto.textContent).toContain('Apaga todos os dados')
+  })
+})
+
+describe('Configuração', () => {
+  it('usa a largura de Pedidos, com o servidor numa linha e as informações em células', async () => {
+    await montar(ConfigView, 'Servidor')
+    expect(host.querySelector('.page')!.className).toBe('page')
+    const servidor = secao('Servidor')
+    expect(servidor.classList).toContain('desk:lg:grid')
+    expect(servidor.classList).toContain('desk:lg:grid-cols-[minmax(0,1fr)_minmax(0,36rem)_auto]')
+    const dl = host.querySelector('dl')!
+    expect(dl.classList).toContain('desk:md:flex-wrap')
+    for (const celula of dl.children) expect(celula.classList).toContain('desk:md:flex-col')
   })
 })
 

@@ -14,6 +14,8 @@
     "tauri": "tauri",
     "desktop:dev": "tauri dev",
     "desktop:build": "bash scripts/build-desktop-docker.sh",
+    "desktop:build:deb": "bash scripts/build-desktop-docker.sh linux",
+    "desktop:build:exe": "bash scripts/build-desktop-docker.sh windows",
     "desktop:build:local": "tauri build"
   },
   "dependencies": {

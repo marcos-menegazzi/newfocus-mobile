@@ -25,7 +25,7 @@ No desktop as telas aproveitam a largura da janela, e o celular e o tablet conti
 - **`useDesktop()`** (`src/composables/useDesktop.ts`): para o que muda de estrutura, como `v-if="desktop"`.
 - **`DesktopGrupo`** (`src/components/desktop/`): no desktop vira um `<div>` com as classes recebidas; no celular renderiza só os filhos, sem elemento a mais. Serve para agrupar seções em colunas sem mexer no DOM do celular.
 - **`grade-cartoes`:** utilitário que transforma uma `ul.list` em grade de cartões lado a lado (`desk:grade-cartoes`).
-- **`src/components/desktop/`:** componentes que só o desktop usa (barra de ações do pedido, painel de itens, `DesktopGrupo`).
+- **`src/components/desktop/`:** componentes que só o desktop usa (barra de ações do pedido com o menu Mais ações, painel de itens, `DesktopGrupo`).
 - **`PainelFiltros`** (`src/components/desktop/`) **e `useFilters`:** no desktop os filtros das listas ficam numa barra sempre visível acima da lista e valem na hora, sem botão Aplicar; no celular continuam na folha "Filtros", como antes.
 - **`.tabela`** (`src/style.css`): estilo das tabelas de Pedidos, Títulos e Histórico.
 - **`leitura`** (`src/style.css`): largura de leitura (até 960 px, centralizada) para as telas de detalhe e de formulário, como `desk:leitura` no `.page`.
@@ -34,7 +34,15 @@ O que já mudou (fase 1): o shell usa a largura da janela, as ações do rodapé
 
 Fase 2 (listas): Clientes, Produtos, Pedidos, Histórico, Agenda e Objetivos têm a barra de filtros fixa; Clientes, Produtos e a Agenda aparecem em grade de cartões; Pedidos, Títulos e Histórico viram tabelas com a janela a partir de 900 px (abaixo disso, a lista de cartões), e em Pedidos as ações NF-e, Boleto e Reenviar ficam na própria linha.
 
-Fase 3 (demais telas): com a janela a partir de 1280 px, o Início mostra conta, indicadores e atalhos à esquerda e os últimos pedidos à direita (até 1280 px de largura); o Cadastro de cliente fica em duas colunas (até ~1100 px); Produto, Sincronizar, Configuração, Visão geral da OS, Lançar despesa, Título, Venda e Diário usam a largura de leitura, e as cinco primeiras dividem as seções em duas colunas; os Objetivos aparecem em grade de cartões. O Login não muda.
+Fase 3 (demais telas): o Cadastro de cliente fica em duas colunas (até ~1100 px); Produto, Visão geral da OS, Lançar despesa, Título, Venda e Diário usam a largura de leitura, e as três primeiras dividem as seções em duas colunas; os Objetivos aparecem em grade de cartões. O Login não muda.
+
+Início, Sincronizar e Configuração usam a mesma largura de Pedidos (a do shell, sem limite próprio):
+
+- **Início:** com o menu fixo (janela a partir de 1024 px), conta e sincronização ficam numa faixa só, com a sincronização à direita; e os últimos pedidos viram tabela, como em Pedidos. A partir de 768 px, os indicadores do mês ficam com os atalhos (Novo pedido, Novo cliente, Agenda) empilhados à direita. Os últimos pedidos ficam embaixo, na largura toda. No desktop a faixa diz "Clique para sincronizar" em vez de "Toque".
+- **Sincronizar:** o botão fica na linha do estado e as opções viram blocos lado a lado (dois por linha; três a partir de 1280 px), com o marcado em destaque. A partir de 1024 px, as pendências ficam em três colunas. O Restaurar é uma linha, com o botão à direita.
+- **Configuração:** a partir de 1024 px, o servidor fica numa linha (título, campo e botão). As informações viram células lado a lado, que se ajustam à largura.
+
+Fase 4 (pedido): a barra de ações do pedido fica sempre numa linha. Nela aparecem as ações que se aplicam agora, quantas couberem na largura. As que não cabem, as que não se aplicam (com o motivo) e o Cancelar ficam no menu **Mais ações**. Na etapa Cliente, o cliente vira uma faixa na largura toda, com os dados numa linha, e os dados do pedido e as condições comerciais ficam lado a lado, com as condições em pares quando o painel tem largura (container query `@lg:`). Na Revisão, a coluna de Cliente e Produtos é a mais larga. O rodapé do pedido é uma linha à direita, com o total junto dos botões. Em todas as telas, os botões do rodapé têm a largura do texto (mínimo de 18rem) em vez de 576 px.
 
 **Regra:** nunca alterar uma classe existente por causa do desktop. Acrescente `desk:...`, use `DesktopGrupo` ou um `v-if` com `useDesktop()`.
 
@@ -54,6 +62,8 @@ O celular fica protegido por duas verificações:
 ```bash
 npm run desktop:dev     # app em desenvolvimento, com recarga do Vite (porta 5173)
 npm run desktop:build         # .deb e .exe (Windows) via Docker, em dist-desktop/
+npm run desktop:build:deb     # apenas .deb
+npm run desktop:build:exe     # apenas .exe (Windows)
 npm run desktop:build:local   # build nativo da máquina, em src-tauri/target/release/bundle/
 cargo test --manifest-path src-tauri/Cargo.toml   # testes do banco em Rust
 ```
@@ -65,6 +75,9 @@ O `desktop:dev` precisa da porta 5173 livre: feche outro `npm run dev` antes.
 ```bash
 npm run desktop:build   # roda scripts/build-desktop-docker.sh: gera dist-desktop/NewFocus_<versão>_amd64.deb e NewFocus_<versão>_x64-setup.exe
 ```
+
+Para gerar somente um instalador, use `npm run desktop:build:deb` ou
+`npm run desktop:build:exe`.
 
 - O `.deb` é compilado no Ubuntu 22.04 e roda no 22.04 ou mais novo (e no Debian 12).
 - O `.exe` sai por compilação cruzada (`cargo-xwin` + NSIS) no Ubuntu 24.04, porque o instalador do Tauri exige o NSIS 3.09 ou mais novo.

@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 # Gera os instaladores desktop em containers: Linux (.deb) e Windows (.exe, NSIS x64).
-# Uso: scripts/build-desktop-docker.sh   → arquivos em dist-desktop/
+# Uso: scripts/build-desktop-docker.sh [linux|windows]
+# Sem argumento, gera ambos. Os arquivos são salvos em dist-desktop/.
 set -euo pipefail
+
+alvo="${1:-todos}"
+if [[ "$alvo" != "todos" && "$alvo" != "linux" && "$alvo" != "windows" ]]; then
+  echo "Uso: $0 [linux|windows]" >&2
+  exit 2
+fi
 
 raiz="$(cd "$(dirname "$0")/.." && pwd)"
 saida="$raiz/dist-desktop"
@@ -32,15 +39,26 @@ construir() {
       chown \"\$UID_HOST:\$GID_HOST\" /out/*"
 }
 
-construir linux ubuntu:22.04 '
-  npx tauri build --bundles deb
-  cp /target/release/bundle/deb/*.deb /out/'
+if [[ "$alvo" == "todos" || "$alvo" == "linux" ]]; then
+  # O target fica num volume entre builds: sem limpar, o .deb de uma versão anterior
+  # seria copiado junto. Em dist-desktop/ também fica só o .deb desta versão.
+  construir linux ubuntu:22.04 '
+    rm -rf /target/release/bundle/deb
+    npx tauri build --bundles deb
+    rm -f /out/*.deb
+    cp /target/release/bundle/deb/*.deb /out/'
+fi
 
-construir windows ubuntu:24.04 '
-  # O cargo-xwin guarda um link clang-cl no cache; se ele apontar para um clang que não
-  # existe mais (imagem trocada), o cargo-xwin não consegue recriá-lo.
-  rm -f /xwin/clang-cl
-  npx tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis
-  cp /target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe /out/'
+if [[ "$alvo" == "todos" || "$alvo" == "windows" ]]; then
+  construir windows ubuntu:24.04 '
+    # O cargo-xwin guarda um link clang-cl no cache; se ele apontar para um clang que não
+    # existe mais (imagem trocada), o cargo-xwin não consegue recriá-lo.
+    rm -f /xwin/clang-cl
+    # Como no .deb: só o instalador desta versão, sem o de builds anteriores.
+    rm -rf /target/x86_64-pc-windows-msvc/release/bundle/nsis
+    npx tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis
+    rm -f /out/*.exe
+    cp /target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe /out/'
+fi
 
 ls -la "$saida"

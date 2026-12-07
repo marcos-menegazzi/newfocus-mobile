@@ -24,7 +24,8 @@ const { tecladoAberto } = useTeclado()
 const { telaLarga } = useTelaLarga()
 const comBarra = computed(() => !telaLarga.value && !props.back && !tecladoAberto.value)
 // No desktop o conteúdo aproveita a janela; no tablet deitado segue a coluna de leitura.
-// Lá, as ações do rodapé ficam à direita (DesktopGrupo), sem ocupar a linha toda.
+// Lá, as ações do rodapé ficam à direita (DesktopGrupo), do tamanho do que mostram: um botão
+// `w-full` fica com a largura do texto (mínimo de 18rem), sem esticar pela janela.
 const desktop = useDesktop()
 const largura = computed(() => (telaLarga.value ? (desktop ? 'max-w-[100rem]' : 'max-w-4xl') : 'max-w-2xl'))
 
@@ -62,7 +63,7 @@ function goBack() {
     <div v-if="$slots.footer || comBarra" class="sticky bottom-0 z-10">
       <div v-if="$slots.footer" class="bg-surface border-t border-ink-200" :class="comBarra ? '' : 'safe-bottom'">
         <div class="mx-auto px-4 py-3" :class="largura">
-          <DesktopGrupo class="ml-auto max-w-xl">
+          <DesktopGrupo class="ml-auto w-fit min-w-72 max-w-full">
             <slot name="footer" />
           </DesktopGrupo>
         </div>

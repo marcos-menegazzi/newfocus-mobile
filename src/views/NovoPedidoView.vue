@@ -1449,9 +1449,11 @@ watch(
           <p class="meta mt-1">{{ isEdit ? 'Confira os dados do pedido.' : 'As condições vêm do último pedido e se ajustam ao cliente escolhido. Confira antes de continuar.' }}</p>
         </div>
 
-        <DesktopGrupo class="lg:grid lg:grid-cols-2 gap-4 items-start space-y-4 lg:space-y-0">
-          <section class="panel p-4 space-y-4">
-            <button type="button" class="input text-left flex items-center gap-3 py-3" v-bind="attrsCampo('cliente')" aria-haspopup="dialog" :disabled="travado" @click="abrirCliente">
+        <!-- Desktop: o cliente numa faixa na largura toda (nome e saldos em cima, dados numa linha);
+             abaixo, os dados do pedido e as condições comerciais lado a lado. -->
+        <DesktopGrupo class="space-y-4">
+          <section class="panel p-4 space-y-4 desk:lg:grid desk:lg:grid-cols-[minmax(0,1fr)_auto] desk:lg:items-center desk:lg:gap-x-4 desk:lg:gap-y-4 desk:lg:space-y-0">
+            <button type="button" class="input text-left flex items-center gap-3 py-3 desk:lg:col-start-1 desk:lg:row-start-1" v-bind="attrsCampo('cliente')" aria-haspopup="dialog" :disabled="travado" @click="abrirCliente">
               <span class="h-10 w-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
                 <Icon name="users" />
               </span>
@@ -1461,9 +1463,9 @@ watch(
               </span>
               <span v-if="aberto && !travado" class="link">{{ cliente.codigo ? 'Trocar' : 'Escolher' }}</span>
             </button>
-            <FieldError id="erro-cliente" :msg="erroDe('cliente')" />
+            <FieldError id="erro-cliente" class="desk:lg:col-span-2" :msg="erroDe('cliente')" />
             <template v-if="cliente.codigo">
-              <dl class="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+              <dl class="grid grid-cols-2 gap-x-4 gap-y-3 text-sm desk:lg:col-span-2 desk:lg:grid-cols-5 desk:lg:border-t desk:lg:border-ink-100 desk:lg:pt-4">
                 <div><dt class="meta text-xs">Código</dt><dd class="font-medium tabular-nums">{{ cliente.codigo }}</dd></div>
                 <div><dt class="meta text-xs">CNPJ/CPF</dt><dd class="font-medium tabular-nums">{{ cliente.cnpj || '—' }}</dd></div>
                 <div><dt class="meta text-xs">Limite de crédito</dt><dd class="font-medium tabular-nums">R$ {{ formatReal(cliente.limcred) }}</dd></div>
@@ -1473,11 +1475,11 @@ watch(
                 </div>
                 <div><dt class="meta text-xs">Saldo retorno sucata</dt><dd class="font-medium tabular-nums">{{ formatNumero(cliente.saldo) }}</dd></div>
               </dl>
-              <div class="grid grid-cols-2 gap-2">
+              <div class="grid grid-cols-2 gap-2 desk:lg:col-start-2 desk:lg:row-start-1 desk:lg:flex">
                 <button type="button" class="btn btn-tonal btn-sm" @click="abrirSucata">Saldo de sucata</button>
                 <button type="button" class="btn btn-tonal btn-sm" @click="abrirSaldos">Saldos do cliente</button>
               </div>
-              <div v-if="consumidor" class="grid grid-cols-1 min-[400px]:grid-cols-2 gap-3">
+              <div v-if="consumidor" class="grid grid-cols-1 min-[400px]:grid-cols-2 gap-3 desk:lg:col-span-2 desk:lg:max-w-3xl">
                 <label class="block">
                   <span class="label">Nome do consumidor</span>
                   <input v-model="store.cabecalho.cliente_nome" type="text" maxlength="60" class="input" :disabled="travado" />
@@ -1490,7 +1492,7 @@ watch(
             </template>
           </section>
 
-          <fieldset class="min-w-0 space-y-4" :disabled="!aberto">
+          <fieldset class="min-w-0 space-y-4 desk:lg:grid desk:lg:grid-cols-2 desk:lg:items-start desk:lg:gap-4 desk:lg:space-y-0" :disabled="!aberto">
             <section class="panel p-4 space-y-4">
               <div>
                 <span class="label">Tipo</span>
@@ -1523,7 +1525,7 @@ watch(
               </label>
             </section>
 
-            <section class="panel p-4 space-y-4">
+            <section class="panel p-4 space-y-4 desk:@container">
               <h3 class="section-title">Condições comerciais</h3>
               <div>
                 <span class="label required">Operação</span>
@@ -1537,6 +1539,7 @@ watch(
                 </p>
               </div>
               <p v-if="travado && aberto" class="meta">Empresa, cliente e condição não mudam enquanto houver itens no pedido.</p>
+              <DesktopGrupo class="grid items-start gap-x-3 gap-y-4 @lg:grid-cols-2">
               <label class="block">
                 <span class="label required">Condição de pagamento</span>
                 <SelectField v-model="store.cabecalho.condpag" :options="opcoes.condicoes.map((c) => ({ value: c.codigo, label: c.descr }))" title="Selecionar condição de pagamento" placeholder="Selecione a condição" v-bind="attrsCampo('condicao')" :disabled="travado" @change="trocarCondicao" />
@@ -1547,6 +1550,8 @@ watch(
                 <SelectField v-model="store.cabecalho.tabela" :options="opcoes.tabelas.map((t) => ({ value: t.codigo, label: comCodigo(t.codigo, t.descricao) }))" title="Selecionar tabela de preço" placeholder="Selecione a tabela" v-bind="attrsCampo('tabela')" />
                 <FieldError id="erro-tabela" :msg="erroDe('tabela')" />
               </label>
+              </DesktopGrupo>
+              <DesktopGrupo class="grid items-start gap-x-3 gap-y-4 @lg:grid-cols-2">
               <div>
                 <span class="label required">Carga</span>
                 <button type="button" class="input text-left flex items-center justify-between gap-2" v-bind="attrsCampo('carga')" aria-haspopup="dialog" @click="abrirCarga">
@@ -1560,6 +1565,7 @@ watch(
                 <SelectField v-model="store.cabecalho.comissao" :options="comissoes.map((c) => ({ value: c.codigo, label: c.descricao }))" title="Selecionar comissão" placeholder="Selecione a comissão" v-bind="attrsCampo('comissao')" />
                 <FieldError id="erro-comissao" :msg="erroDe('comissao')" />
               </label>
+              </DesktopGrupo>
             </section>
           </fieldset>
         </DesktopGrupo>
@@ -1840,7 +1846,8 @@ watch(
           </p>
         </div>
 
-        <DesktopGrupo class="lg:grid lg:grid-cols-2 gap-4 items-start space-y-4 lg:space-y-0">
+        <!-- Desktop: Cliente e Produtos, que têm mais a mostrar, na coluna mais larga. -->
+        <DesktopGrupo class="lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-4 items-start space-y-4 lg:space-y-0">
           <DesktopGrupo class="space-y-4 min-w-0">
             <section class="panel overflow-hidden" aria-labelledby="revisao-cliente">
               <div class="p-4">
@@ -1870,7 +1877,7 @@ watch(
               </div>
               <div class="border-t border-ink-100 p-4">
                 <h3 class="section-title">Condições do pedido</h3>
-                <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
+                <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3 desk:lg:grid-cols-2 desk:min-[1360px]:grid-cols-3">
                   <div v-for="campo in condicoesRevisao" :key="campo.label" class="min-w-0">
                     <dt class="meta">{{ campo.label }}</dt>
                     <dd class="break-words font-medium">{{ campo.valor || '—' }}</dd>
@@ -1942,26 +1949,26 @@ watch(
     </div>
 
     <template #footer>
-      <div v-if="step < 3" class="space-y-2.5 [@media(max-height:480px)]:flex [@media(max-height:480px)]:items-center [@media(max-height:480px)]:justify-between [@media(max-height:480px)]:gap-4 [@media(max-height:480px)]:space-y-0">
-        <p v-if="itens.length" class="flex shrink-0 items-baseline justify-between gap-3 text-sm">
+      <div v-if="step < 3" class="space-y-2.5 [@media(max-height:480px)]:flex [@media(max-height:480px)]:items-center [@media(max-height:480px)]:justify-between [@media(max-height:480px)]:gap-4 [@media(max-height:480px)]:space-y-0 desk:flex desk:items-center desk:gap-6 desk:space-y-0">
+        <p v-if="itens.length" class="flex shrink-0 items-baseline justify-between gap-3 text-sm desk:flex-col desk:items-end desk:gap-0">
           <span class="meta">{{ itens.length }} {{ itens.length === 1 ? 'item' : 'itens' }}</span>
-          <span class="font-semibold tabular-nums">R$ {{ formatReal(total) }}</span>
+          <span class="font-semibold tabular-nums desk:text-xl desk:font-bold desk:leading-tight desk:tracking-tight">R$ {{ formatReal(total) }}</span>
         </p>
-        <div class="flex flex-1 gap-2">
+        <div class="flex flex-1 gap-2 desk:flex-none">
           <button v-if="step > 0" type="button" class="btn btn-secondary" @click="goTo(step - 1)">Voltar</button>
-          <button type="button" class="btn btn-primary flex-1 min-w-0 whitespace-normal leading-tight" @click="goTo(step + 1)">{{ STEPS[step].next }}</button>
+          <button type="button" class="btn btn-primary flex-1 min-w-0 whitespace-normal leading-tight desk:flex-none desk:px-6 desk:whitespace-nowrap" @click="goTo(step + 1)">{{ STEPS[step].next }}</button>
         </div>
       </div>
-      <div v-else class="space-y-2.5">
-        <p v-if="aberto && motivoFinal" class="meta text-center">{{ motivoFinal }}</p>
-        <div class="flex gap-2">
+      <div v-else class="space-y-2.5 desk:flex desk:items-center desk:gap-6 desk:space-y-0">
+        <p v-if="aberto && motivoFinal" class="meta text-center desk:max-w-sm desk:text-right">{{ motivoFinal }}</p>
+        <div class="flex gap-2 desk:flex-none">
           <button v-if="!desktop" class="btn btn-secondary px-3.5" aria-label="Mais ações" @click="showAcoes = true">
             <Icon name="more" :size="22" />
           </button>
           <button type="button" class="btn btn-secondary max-[359px]:px-3 max-[359px]:[&>svg]:hidden" :disabled="!!motivoImpressao" :aria-busy="ocupado === 'imprimir'" @click="executar('imprimir', imprimir)">
             <Icon name="printer" /> Imprimir
           </button>
-          <button type="button" class="btn btn-primary flex-1 min-w-0 px-3" :disabled="!!motivoFinal" :aria-busy="ocupado === 'finalizar'" @click="executar('finalizar', finalizarPedido)">
+          <button type="button" class="btn btn-primary flex-1 min-w-0 px-3 desk:flex-none desk:px-6" :disabled="!!motivoFinal" :aria-busy="ocupado === 'finalizar'" @click="executar('finalizar', finalizarPedido)">
             <Icon name="check" /> Finalizar
           </button>
         </div>

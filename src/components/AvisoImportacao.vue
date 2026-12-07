@@ -29,9 +29,10 @@ const visivel = computed(() => !!diag && (props.detalhado || problema))
 
 <template>
   <template v-if="visivel && diag">
-    <div v-if="detalhado" class="flex justify-between gap-4 px-4 py-3.5">
+    <!-- No desktop, célula da faixa de informações da Configuração. -->
+    <div v-if="detalhado" class="flex justify-between gap-4 px-4 py-3.5 desk:md:flex-1 desk:md:basis-80 desk:md:flex-col desk:md:justify-start desk:md:gap-1 desk:md:bg-surface">
       <dt class="text-ink-500 shrink-0">Dados do app antigo</dt>
-      <dd class="text-right min-w-0">
+      <dd class="text-right min-w-0 desk:md:text-left">
         <span class="font-medium" :class="problema ? 'text-danger-700' : ''">{{ TITULOS[diag.resultado] }}</span>
         <span class="meta block tabular-nums">{{ quando }}</span>
         <span v-if="mensagem" class="meta block break-words">{{ mensagem }}</span>

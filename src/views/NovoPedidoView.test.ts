@@ -169,7 +169,7 @@ describe('desktop', () => {
     return s as HTMLElement
   }
 
-  it('no desktop a Revisão fica em duas colunas: Cliente e Produtos à esquerda, Pagamento e Observações à direita', async () => {
+  it('no desktop a Revisão fica em duas colunas: Cliente e Produtos à esquerda (a mais larga), Pagamento e Observações à direita', async () => {
     desktop.useDesktop.mockReturnValue(true)
     const { host, app } = await abrir({ etapa: 3 })
     await vi.waitFor(() => secao(host, 'Observações'))
@@ -178,18 +178,32 @@ describe('desktop', () => {
     expect(pag.parentElement).toBe(obs.parentElement)
     expect(cli.parentElement).not.toBe(pag.parentElement)
     expect(cli.parentElement!.parentElement).toBe(pag.parentElement!.parentElement)
-    expect(cli.parentElement!.parentElement!.classList).toContain('lg:grid-cols-2')
+    expect(cli.parentElement!.parentElement!.classList).toContain('lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]')
     app.unmount()
   })
 
-  it('no desktop a etapa Cliente põe o cliente e as condições lado a lado', async () => {
+  it('no desktop a etapa Cliente põe o cliente numa faixa e, abaixo, o pedido e as condições lado a lado', async () => {
     desktop.useDesktop.mockReturnValue(true)
     const { host, app } = await abrir({ etapa: 0 })
     await vi.waitFor(() => expect(host.querySelector('fieldset')).not.toBeNull())
     const fieldset = host.querySelector('fieldset')!
     const cliente = fieldset.previousElementSibling
     expect(cliente?.tagName).toBe('SECTION')
-    expect(fieldset.parentElement!.classList).toContain('lg:grid-cols-2')
+    expect(cliente!.classList).toContain('desk:lg:grid')
+    expect(fieldset.classList).toContain('desk:lg:grid-cols-2')
+    expect(fieldset.querySelectorAll(':scope > section')).toHaveLength(2)
+    app.unmount()
+  })
+
+  it('no desktop as condições comerciais ficam em pares quando o painel tem largura', async () => {
+    desktop.useDesktop.mockReturnValue(true)
+    const { host, app } = await abrir({ etapa: 0 })
+    await vi.waitFor(() => expect(host.querySelector('fieldset')).not.toBeNull())
+    const pares = host.querySelectorAll('fieldset section .\\@lg\\:grid-cols-2')
+    expect([...pares].map((p) => [...p.querySelectorAll('.label')].map((l) => l.textContent?.trim()))).toEqual([
+      ['Condição de pagamento', 'Tabela de preço'],
+      ['Carga', 'Comissão'],
+    ])
     app.unmount()
   })
 

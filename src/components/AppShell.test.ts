@@ -122,11 +122,12 @@ describe('desktop', () => {
     expect(host.querySelector('main')!.classList.contains('max-w-4xl')).toBe(true)
   })
 
-  it('o conteúdo do rodapé fica à direita, com largura limitada', async () => {
+  it('o conteúdo do rodapé fica à direita, do tamanho do que mostra', async () => {
     desktop.useDesktop.mockReturnValue(true)
     const { host } = await montar({ back: true, larga: true, rodape: true })
     const salvar = [...host.querySelectorAll('button')].find((b) => b.textContent === 'Salvar')!
     expect(salvar.parentElement!.classList.contains('ml-auto')).toBe(true)
-    expect(salvar.parentElement!.classList.contains('max-w-xl')).toBe(true)
+    expect(salvar.parentElement!.classList).toContain('w-fit')
+    expect(salvar.parentElement!.classList).toContain('min-w-72')
   })
 })
