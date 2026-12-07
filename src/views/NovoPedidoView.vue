@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppShell from '../components/AppShell.vue'
+import AcoesPedido, { type AcaoPedido } from '../components/desktop/AcoesPedido.vue'
 import EmptyState from '../components/EmptyState.vue'
 import FieldError from '../components/FieldError.vue'
 import ItemPedido, { type DetalheItem } from '../components/ItemPedido.vue'
@@ -42,6 +43,7 @@ import { ESTADO_VOLTA_AO_INICIO, voltaAoInicio } from '../lib/navegacao'
 import { useAuthStore } from '../stores/auth'
 import { usePedidoStore } from '../stores/pedido'
 import { useBackButton } from '../composables/useBackButton'
+import { useDesktop } from '../composables/useDesktop'
 import { useListaProgressiva } from '../composables/useListaProgressiva'
 import { useOcupado } from '../composables/useOcupado'
 import { useToast } from '../composables/useToast'
@@ -1164,7 +1166,9 @@ const situacao = computed<PedidoSituacao>(() => ({
 }))
 const motivoFinal = computed(() => motivoFinalizar(situacao.value))
 const motivoImpressao = computed(() => motivoImprimir(situacao.value))
-const acoes = computed(() => {
+// No desktop as ações ficam numa barra à vista (AcoesPedido), no lugar da folha "Mais ações".
+const desktop = useDesktop()
+const acoes = computed<AcaoPedido[]>(() => {
   const s = situacao.value
   return [
     { label: 'Finalizar pedido', icon: 'check', fn: finalizarPedido, motivo: motivoFinal.value },
@@ -1380,11 +1384,18 @@ watch(
   <AppShell :title="tituloBarra" :subtitle="cliente.fantasia || cliente.razao || undefined" back>
     <template #actions>
       <StatusChip v-if="store.cabecalho.numpedido" :status="store.pedstatus" :itens="itens.length" />
-      <button v-if="store.cabecalho.numpedido" class="icon-btn" aria-label="Mais ações" @click="showAcoes = true">
+      <button v-if="store.cabecalho.numpedido && !desktop" class="icon-btn" aria-label="Mais ações" @click="showAcoes = true">
         <Icon name="more" :size="22" />
       </button>
     </template>
 
+    <AcoesPedido
+      v-if="desktop && store.cabecalho.numpedido"
+      :acoes="acoes"
+      :ocupado="!!ocupado"
+      class="px-6 pt-3"
+      @executar="acao"
+    />
     <nav
       class="sticky [@media(max-height:480px)]:static top-[calc(3.5rem+env(safe-area-inset-top))] z-10 bg-cream border-b border-ink-200 px-4"
       aria-label="Etapas do pedido"
@@ -1916,7 +1927,7 @@ watch(
       <div v-else class="space-y-2.5">
         <p v-if="aberto && motivoFinal" class="meta text-center">{{ motivoFinal }}</p>
         <div class="flex gap-2">
-          <button class="btn btn-secondary px-3.5" aria-label="Mais ações" @click="showAcoes = true">
+          <button v-if="!desktop" class="btn btn-secondary px-3.5" aria-label="Mais ações" @click="showAcoes = true">
             <Icon name="more" :size="22" />
           </button>
           <button type="button" class="btn btn-secondary max-[359px]:px-3 max-[359px]:[&>svg]:hidden" :disabled="!!motivoImpressao" :aria-busy="ocupado === 'imprimir'" @click="executar('imprimir', imprimir)">

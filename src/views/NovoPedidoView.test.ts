@@ -2,15 +2,18 @@ import { App, type BackButtonListener } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
-import { expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { query, run } from '../db/connection'
 import NovoPedidoView from './NovoPedidoView.vue'
 
-const router = vi.hoisted(() => ({ back: vi.fn(), push: vi.fn() }))
+const router = vi.hoisted(() => ({ back: vi.fn(), push: vi.fn(), replace: vi.fn() }))
+const rota = vi.hoisted(() => ({ name: 'pedido-edit', params: { numpedido: '0000000001' } as Record<string, string> }))
 vi.mock('vue-router', () => ({
-  useRoute: () => ({ name: 'pedido-edit', params: { numpedido: '0000000001' } }),
+  useRoute: () => rota,
   useRouter: () => router,
 }))
+const desktop = vi.hoisted(() => ({ useDesktop: vi.fn(() => false) }))
+vi.mock('../composables/useDesktop', () => desktop)
 vi.mock('../components/Sidebar.vue', () => ({ default: { render: () => null } }))
 vi.mock('../db/connection', () => ({ query: vi.fn(), run: vi.fn(), saveWebDb: vi.fn() }))
 vi.mock('@capacitor/app', () => ({ App: { addListener: vi.fn() } }))
@@ -95,4 +98,49 @@ it.each(['F', 'V', 'S', 'Z', 'C'])('pedido %s: o botão do Android volta à tela
     plataforma.mockRestore()
     rolar.mockRestore()
   }
+})
+
+describe('desktop', () => {
+  async function abrir({ numpedido = '0000000001', etapa = 3 }: { numpedido?: string; etapa?: number } = {}) {
+    rota.name = numpedido ? 'pedido-edit' : 'pedido-novo'
+    rota.params = numpedido ? { numpedido } : {}
+    vi.mocked(App.addListener).mockResolvedValue({ remove: vi.fn().mockResolvedValue(undefined) } as any)
+    vi.mocked(query).mockImplementation(async (sql) => sql.startsWith('SELECT p.*, c.inativo')
+      ? [{ numpedido: '0000000001', etapa, status: 'A', tabela: 1 }]
+      : [])
+    vi.mocked(run).mockResolvedValue({ changes: 1 })
+    const host = document.createElement('div')
+    const app = createApp(NovoPedidoView).use(createPinia())
+    app.mount(host)
+    await vi.waitFor(() => expect(host.querySelector('[aria-current="step"]')).not.toBeNull())
+    return { host, app }
+  }
+
+  afterEach(() => {
+    desktop.useDesktop.mockReturnValue(false)
+    rota.name = 'pedido-edit'
+    rota.params = { numpedido: '0000000001' }
+  })
+
+  it('no desktop as ações do pedido ficam numa barra, sem o botão Mais ações', async () => {
+    desktop.useDesktop.mockReturnValue(true)
+    const { host, app } = await abrir()
+    await vi.waitFor(() => expect(host.querySelector('[role="toolbar"][aria-label="Ações do pedido"]')).not.toBeNull())
+    expect(host.querySelector('button[aria-label="Mais ações"]')).toBeNull()
+    app.unmount()
+  })
+
+  it('no desktop o pedido ainda sem número não mostra a barra de ações', async () => {
+    desktop.useDesktop.mockReturnValue(true)
+    const { host, app } = await abrir({ numpedido: '' })
+    expect(host.querySelector('[role="toolbar"]')).toBeNull()
+    app.unmount()
+  })
+
+  it('no celular continua o botão Mais ações, sem a barra', async () => {
+    const { host, app } = await abrir()
+    await vi.waitFor(() => expect(host.querySelector('button[aria-label="Mais ações"]')).not.toBeNull())
+    expect(host.querySelector('[role="toolbar"]')).toBeNull()
+    app.unmount()
+  })
 })
