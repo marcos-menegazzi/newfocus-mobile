@@ -31,3 +31,6 @@ src-tauri/target
 
 # Instaladores desktop gerados pelo Docker
 dist-desktop/
+
+# Capturas de tela do mobile (scripts/capturas-mobile.sh)
+capturas/
