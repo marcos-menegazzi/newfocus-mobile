@@ -68,7 +68,7 @@ GROUP BY h.produto, h.sequencia ORDER BY h.produto`
 
 <template>
   <AppShell :title="`Venda ${pedido}`" :subtitle="cliente || undefined" back>
-    <div class="page">
+    <div class="page desk:leitura">
       <section class="panel grid grid-cols-2 divide-x divide-ink-100">
         <div class="px-4 py-3.5">
           <p class="meta">Total</p>

@@ -69,6 +69,12 @@
 /* Lista em grade de cartões, para usar como `desk:grade-cartoes` numa `ul.list`: no desktop cada
    item vira um cartão e eles ficam lado a lado, quantos couberem. A regra dos itens fica em
    :where() (especificidade zero), para as classes do próprio item, como o destaque, prevalecerem. */
+/* Largura de leitura das telas de detalhe e de formulário no desktop (`desk:leitura` no .page). */
+@utility leitura {
+  max-width: 60rem;
+  margin-inline: auto;
+}
+
 @utility grade-cartoes {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));

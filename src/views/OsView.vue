@@ -46,7 +46,7 @@ onMounted(carregar)
 
 <template>
   <AppShell title="Visão geral">
-    <div class="page">
+    <div class="page desk:leitura">
       <section class="rounded-3xl on-navy bg-brand-600 text-cream px-5 pt-4 pb-5" aria-label="Hoje">
         <div class="flex items-end gap-3.5">
           <span class="figure text-[76px] leading-none tabular-nums">{{ dia }}</span>

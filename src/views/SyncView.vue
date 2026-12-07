@@ -97,7 +97,7 @@ async function confirmarRestaurar() {
 
 <template>
   <AppShell title="Sincronizar">
-    <div class="page">
+    <div class="page desk:leitura">
       <section class="panel p-5">
         <div class="flex items-center gap-3">
           <div

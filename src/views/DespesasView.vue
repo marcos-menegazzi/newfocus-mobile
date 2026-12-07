@@ -158,7 +158,7 @@ function reset() {
 
 <template>
   <AppShell title="Lançar despesa">
-    <div class="page">
+    <div class="page desk:leitura">
       <section class="panel p-4 space-y-4">
         <label class="block">
           <span class="label required">Ordem de serviço</span>

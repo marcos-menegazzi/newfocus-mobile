@@ -98,7 +98,7 @@ onMounted(async () => {
 
 <template>
   <AppShell :title="produto?.descred || produto?.descricao || 'Produto'" back>
-    <div class="page">
+    <div class="page desk:leitura">
       <LoadingState v-if="loading" :rows="4" label="Carregando produto…" />
       <div v-else-if="!produto" class="panel">
         <EmptyState icon="package" label="Produto não encontrado" hint="Sincronize para atualizar o catálogo." />

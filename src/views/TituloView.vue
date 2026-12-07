@@ -43,7 +43,7 @@ onMounted(async () => {
 
 <template>
   <AppShell :title="titulo ? `Título ${titulo.numero}` : 'Título'" back>
-    <div class="page">
+    <div class="page desk:leitura">
       <LoadingState v-if="loading" />
       <div v-else-if="!titulo" class="panel">
         <EmptyState icon="receipt" label="Título não encontrado" hint="Sincronize para atualizar os títulos deste cliente." />
