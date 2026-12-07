@@ -203,7 +203,7 @@ async function buscarGarantias() {
       <div v-else-if="searched && clientes.length === 0" class="panel">
         <EmptyState icon="users" label="Nenhum cliente encontrado" hint="Tente outro termo ou ajuste os filtros." />
       </div>
-      <ul v-else class="list" :class="{ 'opacity-60': loading }">
+      <ul v-else class="list desk:grade-cartoes" :class="{ 'opacity-60': loading }">
         <li
           v-for="c in visiveis"
           :key="c.clifor"

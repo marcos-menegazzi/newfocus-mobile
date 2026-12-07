@@ -162,7 +162,7 @@ useAoVoltar(buscar)
       <div v-else-if="searched && produtos.length === 0" class="panel">
         <EmptyState icon="package" label="Nenhum produto encontrado" hint="Tente outro termo ou ajuste os filtros." />
       </div>
-      <ul v-else class="list" :class="{ 'opacity-60': loading }">
+      <ul v-else class="list desk:grade-cartoes" :class="{ 'opacity-60': loading }">
         <li v-for="p in produtos" :key="p.codigo">
           <RouterLink :to="{ name: 'produto', params: { codigo: p.codigo } }" class="list-row flex items-center gap-3">
             <div class="min-w-0 flex-1">

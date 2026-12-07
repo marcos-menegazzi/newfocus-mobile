@@ -239,7 +239,7 @@ const PERIODOS = [
     </template>
 
     <div class="page">
-      <button class="btn btn-primary w-full" @click="abrirVisita">
+      <button class="btn btn-primary w-full desk:w-auto" @click="abrirVisita">
         <Icon name="plus" :size="18" /> Incluir visita
       </button>
       <FilterChips v-if="!desktop" :items="chips" @remove="removerFiltro" @open="abrirFiltros" />
@@ -280,7 +280,7 @@ const PERIODOS = [
       <div v-else class="space-y-4" :class="{ 'opacity-60': loading }">
         <section v-for="g in grupos" :key="g.data">
           <h2 class="text-sm font-semibold text-ink-700 px-1 mb-2">{{ dayLabel(g.data) }}</h2>
-          <ul class="list">
+          <ul class="list desk:grade-cartoes">
             <li v-for="{ item, i } in g.itens" :key="`${item.origem}-${item.idagenda ?? item.clifor}-${item.data_agenda}-${i}`">
               <button class="list-row flex items-start gap-3" :class="status(item).linha" @click="abrirAtendimento(item)">
                 <span class="w-12 shrink-0 pt-0.5 text-[15px] font-semibold tabular-nums" :class="item.hora ? 'text-ink-900' : 'font-normal text-ink-400'">

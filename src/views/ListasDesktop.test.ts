@@ -6,6 +6,9 @@ import { abrirBanco, inserir } from '../test/sqlite'
 import { useAuthStore } from '../stores/auth'
 import ConsultaPedidosView from './ConsultaPedidosView.vue'
 import AgendaView from './AgendaView.vue'
+import ConsultaClientesView from './ConsultaClientesView.vue'
+import ConsultaProdutosView from './ConsultaProdutosView.vue'
+import { readFileSync } from 'node:fs'
 
 const desktop = vi.hoisted(() => ({ useDesktop: vi.fn(() => true) }))
 vi.mock('../composables/useDesktop', () => desktop)
@@ -84,5 +87,34 @@ describe('barra de filtros', () => {
     ;[...dialogo.querySelectorAll('button')].find((b) => b.textContent?.includes('Alfa'))!.click()
     await vi.waitFor(() => expect(host.textContent).not.toContain('Beta'))
     expect(host.textContent).toContain('Alfa')
+  })
+})
+
+describe('grades de cartões', () => {
+  it('Clientes ficam em grade e o cartão com título em aberto mantém o destaque', async () => {
+    await inserir('titulos', { clifor: 1, numero: '1', valor: 10 })
+    await montar(ConsultaClientesView, 'Beta')
+    const lista = host.querySelector('ul.list')!
+    expect(lista.classList).toContain('desk:grade-cartoes')
+    expect(lista.querySelector('[data-titulos]')!.className).toContain('bg-sun-100/70')
+  })
+
+  it('a regra dos itens da grade não tem especificidade, para as classes do item prevalecerem', () => {
+    const css = readFileSync(`${process.cwd()}/src/style.css`, 'utf8')
+    const regra = css.match(/@utility grade-cartoes \{[\s\S]*?\n\}/)![0]
+    expect(regra).toContain(':where(& > li)')
+  })
+
+  it('Produtos ficam em grade', async () => {
+    await inserir('produtos', { codigo: 'A', descricao: 'A', descred: 'Produto A' })
+    await montar(ConsultaProdutosView, 'Produto A')
+    expect(host.querySelector('ul.list')!.classList).toContain('desk:grade-cartoes')
+  })
+
+  it('na Agenda cada dia vira uma grade e Incluir visita tem largura natural', async () => {
+    await inserir('visitas', { clifor: 1, data_agenda: '2026-12-07', hora: '09:00' })
+    await montar(AgendaView, 'Alfa')
+    expect(host.querySelector('section ul.list')!.classList).toContain('desk:grade-cartoes')
+    expect(botao(host, 'Incluir visita')!.classList).toContain('desk:w-auto')
   })
 })
