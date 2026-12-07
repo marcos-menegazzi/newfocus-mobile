@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import DesktopGrupo from '../components/desktop/DesktopGrupo.vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppShell from '../components/AppShell.vue'
 import FieldError from '../components/FieldError.vue'
@@ -290,7 +291,7 @@ async function gravar() {
 
 <template>
   <AppShell :title="isEdit ? 'Editar cliente' : 'Novo cliente'" :subtitle="isEdit ? form.fantasia : undefined" back>
-    <div class="page">
+    <div class="page desk:max-w-[70rem] desk:mx-auto">
       <p v-if="!canSave" class="alert alert-warn">
         <Icon name="info" class="mt-px" />
         Seu usuário não tem permissão para {{ isEdit ? 'alterar' : 'cadastrar' }} clientes. Os dados estão só para consulta.
@@ -316,145 +317,151 @@ async function gravar() {
       </div>
       <p v-else-if="canSave" class="meta px-1">Campos com <span class="font-semibold text-danger-700">*</span> são obrigatórios.</p>
 
-      <section class="panel p-4 space-y-4">
-        <div>
-          <h2 class="section-title">Documento</h2>
-          <p class="meta mt-0.5">Com um CNPJ válido, busque os dados na Receita para preencher o cadastro.</p>
-        </div>
-        <div>
-          <label class="label required" for="cnpj">CNPJ ou CPF</label>
-          <div class="flex gap-2">
-            <input v-bind="attrs('cnpj')" :value="form.cnpj" type="text" inputmode="numeric" autocomplete="off" class="input flex-1 min-w-0" placeholder="Somente números" @input="atualizarDocumento" />
-            <button type="button" class="btn btn-tonal shrink-0" :disabled="!podeBuscarCnpj" :aria-busy="lookupLoading" @click="buscarCnpj">
-              <Icon name="search" :size="18" />
-              {{ lookupLoading ? 'Buscando…' : 'Buscar' }}
-            </button>
-          </div>
-          <p v-if="lookupMsg" class="field-error" role="alert">
-            <Icon name="alert" :size="16" class="mt-0.5" /> {{ lookupMsg }}
-          </p>
-          <FieldError id="erro-cnpj" :msg="erros.cnpj" />
-        </div>
-        <label class="block">
-          <span class="label">Inscrição estadual</span>
-          <input v-model="form.inscricao" type="text" class="input" />
-        </label>
-      </section>
+      <DesktopGrupo class="xl:grid xl:grid-cols-2 gap-4 items-start space-y-4 xl:space-y-0">
+        <DesktopGrupo class="space-y-4 min-w-0">
+          <section class="panel p-4 space-y-4">
+            <div>
+              <h2 class="section-title">Documento</h2>
+              <p class="meta mt-0.5">Com um CNPJ válido, busque os dados na Receita para preencher o cadastro.</p>
+            </div>
+            <div>
+              <label class="label required" for="cnpj">CNPJ ou CPF</label>
+              <div class="flex gap-2">
+                <input v-bind="attrs('cnpj')" :value="form.cnpj" type="text" inputmode="numeric" autocomplete="off" class="input flex-1 min-w-0" placeholder="Somente números" @input="atualizarDocumento" />
+                <button type="button" class="btn btn-tonal shrink-0" :disabled="!podeBuscarCnpj" :aria-busy="lookupLoading" @click="buscarCnpj">
+                  <Icon name="search" :size="18" />
+                  {{ lookupLoading ? 'Buscando…' : 'Buscar' }}
+                </button>
+              </div>
+              <p v-if="lookupMsg" class="field-error" role="alert">
+                <Icon name="alert" :size="16" class="mt-0.5" /> {{ lookupMsg }}
+              </p>
+              <FieldError id="erro-cnpj" :msg="erros.cnpj" />
+            </div>
+            <label class="block">
+              <span class="label">Inscrição estadual</span>
+              <input v-model="form.inscricao" type="text" class="input" />
+            </label>
+          </section>
 
-      <section class="panel p-4 space-y-4">
-        <h2 class="section-title">Informações do cliente</h2>
-        <label class="block">
-          <span class="label required">Razão social</span>
-          <input v-bind="attrs('razao')" v-model="form.razao" type="text" autocomplete="organization" class="input" />
-          <FieldError id="erro-razao" :msg="erros.razao" />
-        </label>
-        <label class="block">
-          <span class="label required">Nome fantasia</span>
-          <input v-bind="attrs('fantasia')" v-model="form.fantasia" type="text" autocomplete="off" class="input" />
-          <FieldError id="erro-fantasia" :msg="erros.fantasia" />
-        </label>
-        <div class="grid grid-cols-1 min-[400px]:grid-cols-2 gap-4">
-          <div>
-            <span class="label">Simples Nacional</span>
-            <Segmented v-model="form.simples" :options="SIM_NAO" label="Simples Nacional" />
-          </div>
-          <div>
-            <span class="label">Pessoa física</span>
-            <Segmented v-model="form.tippess" :options="SIM_NAO" label="Pessoa física" />
-          </div>
-          <div>
-            <span class="label">Consumidor final</span>
-            <Segmented v-model="form.final" :options="SIM_NAO" label="Consumidor final" />
-          </div>
-          <div>
-            <span class="label">Inativo</span>
-            <div class="input flex items-center text-ink-500 bg-ink-50">{{ inativo ? 'Sim' : 'Não' }}</div>
-          </div>
-        </div>
-        <label class="block">
-          <span class="label">Região</span>
-          <SelectField v-model="form.regiao" :options="regioes.map((r) => ({ value: r.regiao, label: r.descricao }))" title="Selecionar região" placeholder="Selecione uma região" empty="Nenhuma região disponível" emptyHint="Sincronize para baixar as regiões." />
-        </label>
-        <label class="block">
-          <span class="label">Observação</span>
-          <textarea v-model="form.obs" rows="3" class="input" />
-        </label>
-      </section>
+          <section class="panel p-4 space-y-4">
+            <h2 class="section-title">Informações do cliente</h2>
+            <label class="block">
+              <span class="label required">Razão social</span>
+              <input v-bind="attrs('razao')" v-model="form.razao" type="text" autocomplete="organization" class="input" />
+              <FieldError id="erro-razao" :msg="erros.razao" />
+            </label>
+            <label class="block">
+              <span class="label required">Nome fantasia</span>
+              <input v-bind="attrs('fantasia')" v-model="form.fantasia" type="text" autocomplete="off" class="input" />
+              <FieldError id="erro-fantasia" :msg="erros.fantasia" />
+            </label>
+            <div class="grid grid-cols-1 min-[400px]:grid-cols-2 gap-4">
+              <div>
+                <span class="label">Simples Nacional</span>
+                <Segmented v-model="form.simples" :options="SIM_NAO" label="Simples Nacional" />
+              </div>
+              <div>
+                <span class="label">Pessoa física</span>
+                <Segmented v-model="form.tippess" :options="SIM_NAO" label="Pessoa física" />
+              </div>
+              <div>
+                <span class="label">Consumidor final</span>
+                <Segmented v-model="form.final" :options="SIM_NAO" label="Consumidor final" />
+              </div>
+              <div>
+                <span class="label">Inativo</span>
+                <div class="input flex items-center text-ink-500 bg-ink-50">{{ inativo ? 'Sim' : 'Não' }}</div>
+              </div>
+            </div>
+            <label class="block">
+              <span class="label">Região</span>
+              <SelectField v-model="form.regiao" :options="regioes.map((r) => ({ value: r.regiao, label: r.descricao }))" title="Selecionar região" placeholder="Selecione uma região" empty="Nenhuma região disponível" emptyHint="Sincronize para baixar as regiões." />
+            </label>
+            <label class="block">
+              <span class="label">Observação</span>
+              <textarea v-model="form.obs" rows="3" class="input" />
+            </label>
+          </section>
+        </DesktopGrupo>
 
-      <section class="panel p-4 space-y-4">
-        <h2 class="section-title">Endereço</h2>
-        <div class="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3">
-          <label class="block">
-            <span class="label required">Logradouro</span>
-            <input v-bind="attrs('endereco')" v-model="form.endereco" type="text" autocomplete="off" class="input" />
-            <FieldError id="erro-endereco" :msg="erros.endereco" />
-          </label>
-          <label class="block">
-            <span class="label required">Número</span>
-            <input v-bind="attrs('numero')" v-model="form.numero" type="text" autocomplete="off" class="input" />
-            <FieldError id="erro-numero" :msg="erros.numero" />
-          </label>
-        </div>
-        <label class="block">
-          <span class="label">Complemento</span>
-          <input v-model="form.cj" type="text" class="input" />
-        </label>
-        <div class="grid grid-cols-[minmax(0,1fr)_8rem] gap-3">
-          <label class="block">
-            <span class="label required">Bairro</span>
-            <input v-bind="attrs('bairro')" v-model="form.bairro" type="text" autocomplete="off" class="input" />
-            <FieldError id="erro-bairro" :msg="erros.bairro" />
-          </label>
-          <label class="block">
-            <span class="label required">CEP</span>
-            <input v-bind="attrs('cep')" v-model="form.cep" type="text" inputmode="numeric" autocomplete="off" class="input" />
-            <FieldError id="erro-cep" :msg="erros.cep" />
-          </label>
-        </div>
-        <label class="block">
-          <span class="label required">Estado</span>
-          <SelectField v-bind="attrs('estado')" v-model="form.estado" :options="estados.map((e) => ({ value: e.sigla, label: e.nome, hint: e.sigla }))" title="Selecionar estado" placeholder="Selecione o estado" />
-          <FieldError id="erro-estado" :msg="erros.estado" />
-        </label>
-        <label class="block">
-          <span class="label required">Cidade</span>
-          <SelectField v-bind="attrs('cidade')" v-model="form.cidade" :options="cidades.map((c) => ({ value: c, label: c }))" title="Selecionar cidade" :placeholder="form.estado ? 'Selecione a cidade' : 'Escolha o estado primeiro'" :disabled="!form.estado" />
-          <FieldError id="erro-cidade" :msg="erros.cidade" />
-        </label>
-      </section>
+        <DesktopGrupo class="space-y-4 min-w-0">
+          <section class="panel p-4 space-y-4">
+            <h2 class="section-title">Endereço</h2>
+            <div class="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3">
+              <label class="block">
+                <span class="label required">Logradouro</span>
+                <input v-bind="attrs('endereco')" v-model="form.endereco" type="text" autocomplete="off" class="input" />
+                <FieldError id="erro-endereco" :msg="erros.endereco" />
+              </label>
+              <label class="block">
+                <span class="label required">Número</span>
+                <input v-bind="attrs('numero')" v-model="form.numero" type="text" autocomplete="off" class="input" />
+                <FieldError id="erro-numero" :msg="erros.numero" />
+              </label>
+            </div>
+            <label class="block">
+              <span class="label">Complemento</span>
+              <input v-model="form.cj" type="text" class="input" />
+            </label>
+            <div class="grid grid-cols-[minmax(0,1fr)_8rem] gap-3">
+              <label class="block">
+                <span class="label required">Bairro</span>
+                <input v-bind="attrs('bairro')" v-model="form.bairro" type="text" autocomplete="off" class="input" />
+                <FieldError id="erro-bairro" :msg="erros.bairro" />
+              </label>
+              <label class="block">
+                <span class="label required">CEP</span>
+                <input v-bind="attrs('cep')" v-model="form.cep" type="text" inputmode="numeric" autocomplete="off" class="input" />
+                <FieldError id="erro-cep" :msg="erros.cep" />
+              </label>
+            </div>
+            <label class="block">
+              <span class="label required">Estado</span>
+              <SelectField v-bind="attrs('estado')" v-model="form.estado" :options="estados.map((e) => ({ value: e.sigla, label: e.nome, hint: e.sigla }))" title="Selecionar estado" placeholder="Selecione o estado" />
+              <FieldError id="erro-estado" :msg="erros.estado" />
+            </label>
+            <label class="block">
+              <span class="label required">Cidade</span>
+              <SelectField v-bind="attrs('cidade')" v-model="form.cidade" :options="cidades.map((c) => ({ value: c, label: c }))" title="Selecionar cidade" :placeholder="form.estado ? 'Selecione a cidade' : 'Escolha o estado primeiro'" :disabled="!form.estado" />
+              <FieldError id="erro-cidade" :msg="erros.cidade" />
+            </label>
+          </section>
 
-      <section class="panel p-4 space-y-4">
-        <h2 class="section-title">Contato</h2>
-        <label class="block">
-          <span class="label">Nome do contato</span>
-          <input v-model="form.contato" type="text" class="input" />
-        </label>
-        <div class="grid grid-cols-[5rem_minmax(0,1fr)] gap-3">
-          <label class="block">
-            <span class="label">DDD</span>
-            <input v-model="form.ddd" type="text" inputmode="numeric" maxlength="3" class="input" />
-          </label>
-          <label class="block">
-            <span class="label required">Telefone</span>
-            <input v-bind="attrs('tel1')" v-model="form.tel1" type="tel" autocomplete="off" class="input" />
-            <FieldError id="erro-tel1" :msg="erros.tel1" />
-          </label>
-        </div>
-        <label class="block">
-          <span class="label">Celular</span>
-          <input v-model="form.fax" type="tel" class="input" />
-        </label>
-        <label class="block">
-          <span class="label required">E-mail</span>
-          <input v-bind="attrs('email')" v-model="form.email" type="email" autocapitalize="off" autocomplete="off" class="input" />
-          <FieldError id="erro-email" :msg="erros.email" />
-        </label>
-        <label class="block">
-          <span class="label required">E-mail para NF-e</span>
-          <input v-bind="attrs('emailnfe')" v-model="form.emailnfe" type="email" autocapitalize="off" autocomplete="off" class="input" />
-          <FieldError id="erro-emailnfe" :msg="erros.emailnfe" />
-        </label>
-      </section>
+          <section class="panel p-4 space-y-4">
+            <h2 class="section-title">Contato</h2>
+            <label class="block">
+              <span class="label">Nome do contato</span>
+              <input v-model="form.contato" type="text" class="input" />
+            </label>
+            <div class="grid grid-cols-[5rem_minmax(0,1fr)] gap-3">
+              <label class="block">
+                <span class="label">DDD</span>
+                <input v-model="form.ddd" type="text" inputmode="numeric" maxlength="3" class="input" />
+              </label>
+              <label class="block">
+                <span class="label required">Telefone</span>
+                <input v-bind="attrs('tel1')" v-model="form.tel1" type="tel" autocomplete="off" class="input" />
+                <FieldError id="erro-tel1" :msg="erros.tel1" />
+              </label>
+            </div>
+            <label class="block">
+              <span class="label">Celular</span>
+              <input v-model="form.fax" type="tel" class="input" />
+            </label>
+            <label class="block">
+              <span class="label required">E-mail</span>
+              <input v-bind="attrs('email')" v-model="form.email" type="email" autocapitalize="off" autocomplete="off" class="input" />
+              <FieldError id="erro-email" :msg="erros.email" />
+            </label>
+            <label class="block">
+              <span class="label required">E-mail para NF-e</span>
+              <input v-bind="attrs('emailnfe')" v-model="form.emailnfe" type="email" autocapitalize="off" autocomplete="off" class="input" />
+              <FieldError id="erro-emailnfe" :msg="erros.emailnfe" />
+            </label>
+          </section>
+        </DesktopGrupo>
+      </DesktopGrupo>
     </div>
 
     <template v-if="canSave" #footer>

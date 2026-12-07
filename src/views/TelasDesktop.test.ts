@@ -12,6 +12,7 @@ import ConfigView from './ConfigView.vue'
 import OsView from './OsView.vue'
 import DiarioView from './DiarioView.vue'
 import DespesasView from './DespesasView.vue'
+import CadastroClienteView from './CadastroClienteView.vue'
 
 const desktop = vi.hoisted(() => ({ useDesktop: vi.fn(() => true) }))
 vi.mock('../composables/useDesktop', () => desktop)
@@ -93,5 +94,77 @@ describe('largura de leitura', () => {
   ] as const)('%s usa a largura de leitura', async (_nome, view, espera) => {
     await montar(view, espera)
     expect(host.querySelector('.page')!.classList).toContain('desk:leitura')
+  })
+})
+
+/** A seção (ou o elemento) cujo título tem o texto. */
+function secao(texto: string): Element {
+  const titulo = [...host.querySelectorAll('h2')].find((t) => t.textContent?.includes(texto))
+  expect(titulo, `título "${texto}"`).toBeTruthy()
+  return titulo!.closest('section') ?? titulo!
+}
+
+/** `a` e `b` ficam em colunas diferentes de um mesmo grid de duas colunas (a partir de xl). */
+function emColunas(a: Element, b: Element) {
+  const grid = a.closest('.xl\\:grid')
+  expect(grid, 'grid de colunas').not.toBeNull()
+  expect(grid!.classList).toContain('xl:grid-cols-2')
+  expect(b.closest('.xl\\:grid')).toBe(grid)
+  const coluna = (el: Element) => [...grid!.children].find((c) => c.contains(el))
+  expect(coluna(a)).not.toBe(coluna(b))
+}
+
+describe('duas colunas a partir de xl', () => {
+  it('Produto: dados e estoque | preços e observação', async () => {
+    await montar(ProdutoView, 'Tabela A')
+    emColunas(host.querySelector('section.panel')!, secao('Preços'))
+    emColunas(secao('Estoque'), secao('Observação'))
+  })
+
+  it('Sincronizar: sincronização | aguardando envio e restaurar', async () => {
+    await montar(SyncView, 'Aguardando envio')
+    emColunas(host.querySelector('section.panel')!, secao('Aguardando envio'))
+    emColunas(host.querySelector('section.panel')!, secao('Restaurar o aplicativo'))
+  })
+
+  it('Configuração: servidor | informações', async () => {
+    await montar(ConfigView, 'Servidor')
+    emColunas(secao('Servidor'), host.querySelector('dl')!)
+  })
+
+  it('Visão geral (OS): hoje | últimos lançamentos', async () => {
+    await montar(OsView, 'OS 10')
+    emColunas(host.querySelector('section[aria-label="Hoje"]')!, secao('Últimos lançamentos'))
+  })
+
+  it('Lançar despesa: dados | foto', async () => {
+    await montar(DespesasView, 'Foto da nota fiscal')
+    emColunas(host.querySelector('section.panel')!, secao('Foto da nota fiscal'))
+  })
+
+  it('Cadastro de cliente: até ~1100 px, documento e informações | endereço e contato', async () => {
+    await montar(CadastroClienteView, 'Endereço')
+    expect(host.querySelector('.page')!.classList).toContain('desk:max-w-[70rem]')
+    emColunas(secao('Documento'), secao('Endereço'))
+    emColunas(secao('Informações do cliente'), secao('Contato'))
+  })
+
+  it('Cadastro de cliente: o resumo de erros fica acima das colunas', async () => {
+    await montar(CadastroClienteView, 'Endereço')
+    ;[...host.querySelectorAll('button')].find((b) => b.textContent?.includes('Cadastrar cliente'))!.click()
+    await vi.waitFor(() => expect(host.textContent).toMatch(/Faltam \d+ campos/))
+    const resumo = host.querySelector('[aria-labelledby="resumo-erros"]')!
+    expect(resumo.closest('.xl\\:grid')).toBeNull()
+  })
+
+  it('Título, Venda e Diário continuam numa coluna', async () => {
+    await montar(TituloView, 'Parcela um')
+    expect(host.querySelector('.xl\\:grid')).toBeNull()
+    app!.unmount(); host.remove()
+    await montar(VendaView, '1 item')
+    expect(host.querySelector('.xl\\:grid')).toBeNull()
+    app!.unmount(); host.remove()
+    await montar(DiarioView, 'Horários')
+    expect(host.querySelector('.xl\\:grid')).toBeNull()
   })
 })

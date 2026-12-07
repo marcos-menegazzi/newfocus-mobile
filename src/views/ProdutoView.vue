@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import DesktopGrupo from '../components/desktop/DesktopGrupo.vue'
 import { useRoute } from 'vue-router'
 import AppShell from '../components/AppShell.vue'
 import EmptyState from '../components/EmptyState.vue'
@@ -105,97 +106,103 @@ onMounted(async () => {
       </div>
 
       <template v-else>
-        <section class="panel overflow-hidden">
-          <div v-if="link" class="bg-white border-b border-ink-100 p-4">
-            <img
-              :src="imageUrl(link)"
-              :alt="produto.descricao"
-              class="mx-auto aspect-square w-full max-w-64 object-contain"
-              width="256"
-              height="256"
-              decoding="async"
-              @error="imagemFalhou = true"
-            />
-          </div>
-          <div class="px-4 py-4">
-            <h2 class="text-[19px] font-semibold leading-snug text-balance">{{ produto.descricao }}</h2>
-            <p class="meta mt-1.5 tabular-nums">
-              Cód. {{ produto.codigo }}
-              <template v-if="produto.grupo">
-                <span class="mx-1.5 text-ink-200" aria-hidden="true">|</span>{{ produto.grupo }}
-              </template>
-            </p>
-          </div>
-          <dl v-if="produto.barras || num(produto.peso) > 0" class="border-t border-ink-100 divide-y divide-ink-100">
-            <div v-if="produto.barras" class="flex justify-between gap-4 px-4 py-3">
-              <dt class="text-ink-500">Código de barras</dt>
-              <dd class="font-medium tabular-nums">{{ produto.barras }}</dd>
-            </div>
-            <div v-if="num(produto.peso) > 0" class="flex justify-between gap-4 px-4 py-3">
-              <dt class="text-ink-500">Peso</dt>
-              <dd class="font-medium tabular-nums">{{ formatNumero(produto.peso) }} kg</dd>
-            </div>
-          </dl>
-        </section>
-
-        <section aria-labelledby="estoque-title">
-          <h2 id="estoque-title" class="section-title px-1 mb-2">Estoque</h2>
-          <dl class="list">
-            <div v-for="e in estoques" :key="e.empresa" class="flex justify-between gap-4 px-4 py-3">
-              <dt class="text-ink-700 min-w-0 truncate">{{ e.fantasia || `Empresa ${e.empresa}` }}</dt>
-              <dd class="font-semibold tabular-nums" :class="{ 'text-danger-700': num(e.estoque) <= 0 }">
-                {{ formatNumero(e.estoque) }}
-              </dd>
-            </div>
-            <div v-if="estoques.length === 0" class="px-4 py-3 text-danger-700 font-medium">Sem estoque</div>
-          </dl>
-        </section>
-
-        <section aria-labelledby="precos-title">
-          <h2 id="precos-title" class="section-title px-1 mb-2">Preços</h2>
-          <div class="space-y-3">
-            <div v-if="precos.length === 0" class="panel">
-              <EmptyState icon="receipt" label="Sem preço cadastrado" hint="Este produto não está em nenhuma tabela de preço." />
-            </div>
-            <div v-for="t in precos" :key="String(t.codigo)" class="panel overflow-hidden">
-              <h3 class="px-4 pt-3.5 pb-1 text-sm font-semibold text-ink-700"><span class="tabular-nums">{{ t.codigo }}</span> - {{ t.descricao }}</h3>
-              <div class="overflow-x-auto">
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th scope="col" class="pl-4">Unidade</th>
-                      <th scope="col" class="num text-ink-900!">Venda</th>
-                      <th scope="col" class="num">Mínimo</th>
-                      <th scope="col" class="num pr-4">Máximo</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td class="pl-4 font-medium">Padrão</td>
-                      <td class="num font-semibold">{{ formatReal(num(t.venda)) }}</td>
-                      <td class="num text-ink-700!">{{ formatReal(num(t.minimo)) }}</td>
-                      <td class="num pr-4 text-ink-700!">{{ formatReal(num(t.maximo)) }}</td>
-                    </tr>
-                    <tr v-for="f in fatores" :key="f.unidade">
-                      <td class="pl-4 whitespace-nowrap">
-                        <span class="font-medium">{{ f.unidade }}</span>
-                        <span class="ml-1 text-xs text-ink-500 tabular-nums">×{{ formatNumero(f.fator) }}</span>
-                      </td>
-                      <td class="num font-semibold">{{ formatReal(num(t.venda) * num(f.fator)) }}</td>
-                      <td class="num text-ink-700!">{{ formatReal(num(t.minimo) * num(f.fator)) }}</td>
-                      <td class="num pr-4 text-ink-700!">{{ formatReal(num(t.maximo) * num(f.fator)) }}</td>
-                    </tr>
-                  </tbody>
-                </table>
+        <DesktopGrupo class="xl:grid xl:grid-cols-2 gap-4 items-start space-y-4 xl:space-y-0">
+          <DesktopGrupo class="space-y-4 min-w-0">
+            <section class="panel overflow-hidden">
+              <div v-if="link" class="bg-white border-b border-ink-100 p-4">
+                <img
+                  :src="imageUrl(link)"
+                  :alt="produto.descricao"
+                  class="mx-auto aspect-square w-full max-w-64 object-contain"
+                  width="256"
+                  height="256"
+                  decoding="async"
+                  @error="imagemFalhou = true"
+                />
               </div>
-            </div>
-          </div>
-        </section>
+              <div class="px-4 py-4">
+                <h2 class="text-[19px] font-semibold leading-snug text-balance">{{ produto.descricao }}</h2>
+                <p class="meta mt-1.5 tabular-nums">
+                  Cód. {{ produto.codigo }}
+                  <template v-if="produto.grupo">
+                    <span class="mx-1.5 text-ink-200" aria-hidden="true">|</span>{{ produto.grupo }}
+                  </template>
+                </p>
+              </div>
+              <dl v-if="produto.barras || num(produto.peso) > 0" class="border-t border-ink-100 divide-y divide-ink-100">
+                <div v-if="produto.barras" class="flex justify-between gap-4 px-4 py-3">
+                  <dt class="text-ink-500">Código de barras</dt>
+                  <dd class="font-medium tabular-nums">{{ produto.barras }}</dd>
+                </div>
+                <div v-if="num(produto.peso) > 0" class="flex justify-between gap-4 px-4 py-3">
+                  <dt class="text-ink-500">Peso</dt>
+                  <dd class="font-medium tabular-nums">{{ formatNumero(produto.peso) }} kg</dd>
+                </div>
+              </dl>
+            </section>
 
-        <section v-if="produto.observacao" class="panel p-4">
-          <h2 class="section-title mb-2">Observação</h2>
-          <p class="text-[15px] text-ink-700 whitespace-pre-wrap">{{ textoObservacao(produto.observacao) }}</p>
-        </section>
+            <section aria-labelledby="estoque-title">
+              <h2 id="estoque-title" class="section-title px-1 mb-2">Estoque</h2>
+              <dl class="list">
+                <div v-for="e in estoques" :key="e.empresa" class="flex justify-between gap-4 px-4 py-3">
+                  <dt class="text-ink-700 min-w-0 truncate">{{ e.fantasia || `Empresa ${e.empresa}` }}</dt>
+                  <dd class="font-semibold tabular-nums" :class="{ 'text-danger-700': num(e.estoque) <= 0 }">
+                    {{ formatNumero(e.estoque) }}
+                  </dd>
+                </div>
+                <div v-if="estoques.length === 0" class="px-4 py-3 text-danger-700 font-medium">Sem estoque</div>
+              </dl>
+            </section>
+          </DesktopGrupo>
+
+          <DesktopGrupo class="space-y-4 min-w-0">
+            <section aria-labelledby="precos-title">
+              <h2 id="precos-title" class="section-title px-1 mb-2">Preços</h2>
+              <div class="space-y-3">
+                <div v-if="precos.length === 0" class="panel">
+                  <EmptyState icon="receipt" label="Sem preço cadastrado" hint="Este produto não está em nenhuma tabela de preço." />
+                </div>
+                <div v-for="t in precos" :key="String(t.codigo)" class="panel overflow-hidden">
+                  <h3 class="px-4 pt-3.5 pb-1 text-sm font-semibold text-ink-700"><span class="tabular-nums">{{ t.codigo }}</span> - {{ t.descricao }}</h3>
+                  <div class="overflow-x-auto">
+                    <table class="data-table">
+                      <thead>
+                        <tr>
+                          <th scope="col" class="pl-4">Unidade</th>
+                          <th scope="col" class="num text-ink-900!">Venda</th>
+                          <th scope="col" class="num">Mínimo</th>
+                          <th scope="col" class="num pr-4">Máximo</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td class="pl-4 font-medium">Padrão</td>
+                          <td class="num font-semibold">{{ formatReal(num(t.venda)) }}</td>
+                          <td class="num text-ink-700!">{{ formatReal(num(t.minimo)) }}</td>
+                          <td class="num pr-4 text-ink-700!">{{ formatReal(num(t.maximo)) }}</td>
+                        </tr>
+                        <tr v-for="f in fatores" :key="f.unidade">
+                          <td class="pl-4 whitespace-nowrap">
+                            <span class="font-medium">{{ f.unidade }}</span>
+                            <span class="ml-1 text-xs text-ink-500 tabular-nums">×{{ formatNumero(f.fator) }}</span>
+                          </td>
+                          <td class="num font-semibold">{{ formatReal(num(t.venda) * num(f.fator)) }}</td>
+                          <td class="num text-ink-700!">{{ formatReal(num(t.minimo) * num(f.fator)) }}</td>
+                          <td class="num pr-4 text-ink-700!">{{ formatReal(num(t.maximo) * num(f.fator)) }}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section v-if="produto.observacao" class="panel p-4">
+              <h2 class="section-title mb-2">Observação</h2>
+              <p class="text-[15px] text-ink-700 whitespace-pre-wrap">{{ textoObservacao(produto.observacao) }}</p>
+            </section>
+          </DesktopGrupo>
+        </DesktopGrupo>
       </template>
     </div>
   </AppShell>
