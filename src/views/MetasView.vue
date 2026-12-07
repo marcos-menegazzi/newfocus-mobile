@@ -261,10 +261,10 @@ onMounted(async () => {
                 <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-3 rounded-sm bg-brand-200/70" aria-hidden="true" /> Até o objetivo</span>
                 <span class="inline-flex items-center gap-1.5"><span class="h-3 w-0.5 rounded-full bg-accent-500" aria-hidden="true" /> Objetivo</span>
               </div>
-              <ul class="divide-y divide-ink-100">
+              <ul class="divide-y divide-ink-100 desk:grade-cartoes desk:px-5 desk:pb-5">
                 <li v-for="r in parsed" :key="r.i">
                   <button
-                    class="w-full text-left px-5 py-3.5 transition-colors"
+                    class="w-full text-left px-5 py-3.5 transition-colors desk:rounded-2xl"
                     :class="expanded === r.i ? 'bg-ink-50' : 'active:bg-ink-50'"
                     :aria-expanded="expanded === r.i"
                     @click="toggle(r.i)"

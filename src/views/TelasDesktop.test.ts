@@ -14,6 +14,7 @@ import DiarioView from './DiarioView.vue'
 import DespesasView from './DespesasView.vue'
 import CadastroClienteView from './CadastroClienteView.vue'
 import HomeView from './HomeView.vue'
+import MetasView from './MetasView.vue'
 
 const desktop = vi.hoisted(() => ({ useDesktop: vi.fn(() => true) }))
 vi.mock('../composables/useDesktop', () => desktop)
@@ -28,6 +29,17 @@ vi.mock('vue-router', () => ({
 }))
 vi.mock('../components/Sidebar.vue', () => ({ default: { render: () => null } }))
 vi.mock('../db/connection', () => import('../test/sqlite'))
+vi.mock('../services/sync/context', () => ({ call: vi.fn().mockResolvedValue('') }))
+vi.mock('../services/metas', async (orig) => ({
+  ...(await orig<object>()),
+  linhasMetas: () => ({
+    tipo: 'G',
+    rows: [
+      { label: 'FERRAGENS', quantidade: '10', total: '1500', meta: '2000', falta: '500', percmeta: '75', percfalta: '25' },
+      { label: 'TINTAS', quantidade: '4', total: '900', meta: '800', falta: '0', percmeta: '112', percfalta: '0' },
+    ],
+  }),
+}))
 vi.mock('../services/os', async (orig) => ({
   ...(await orig<object>()),
   listarHistorico: vi.fn().mockResolvedValue([
@@ -187,5 +199,18 @@ describe('Início', () => {
     await montar(HomeView, 'Nenhum pedido ainda')
     const vazio = [...host.querySelectorAll('p')].find((p) => p.textContent?.includes('Nenhum pedido ainda'))!
     emColunas(host.querySelector('section[aria-labelledby="hero-title"]')!, vazio)
+  })
+})
+
+describe('Objetivos', () => {
+  it('os objetivos ficam em grade de cartões, e o detalhe abre dentro do cartão', async () => {
+    await montar(MetasView, 'FERRAGENS')
+    const item = [...host.querySelectorAll('li')].find((l) => l.textContent?.includes('FERRAGENS'))!
+    const lista = item.parentElement!
+    expect(lista.classList).toContain('desk:grade-cartoes')
+    expect([...lista.children].every((c) => c.tagName === 'LI')).toBe(true)
+    item.querySelector('button')!.click()
+    await vi.waitFor(() => expect(item.textContent).toContain('Faltante'))
+    expect(item.textContent).toContain('% faltante')
   })
 })
