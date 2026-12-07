@@ -12,3 +12,7 @@ it('remove o atributo class quando só havia tokens desk:', () => {
 it('não mexe em texto fora de atributos class', () => {
   expect(semDesk('<p>desk:texto</p>')).toBe('<p>desk:texto</p>')
 })
+
+it('tira comentários, que não aparecem nem contam no layout', () => {
+  expect(semDesk('<div><!--v-if--><p>a</p><!----></div>')).toBe('<div><p>a</p></div>')
+})
