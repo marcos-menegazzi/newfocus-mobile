@@ -8,7 +8,6 @@ import ConsultaPedidosView from './ConsultaPedidosView.vue'
 import AgendaView from './AgendaView.vue'
 import ConsultaClientesView from './ConsultaClientesView.vue'
 import ConsultaProdutosView from './ConsultaProdutosView.vue'
-import { readFileSync } from 'node:fs'
 
 const desktop = vi.hoisted(() => ({ useDesktop: vi.fn(() => true) }))
 vi.mock('../composables/useDesktop', () => desktop)
@@ -99,8 +98,10 @@ describe('grades de cartões', () => {
     expect(lista.querySelector('[data-titulos]')!.className).toContain('bg-sun-100/70')
   })
 
-  it('a regra dos itens da grade não tem especificidade, para as classes do item prevalecerem', () => {
-    const css = readFileSync(`${process.cwd()}/src/style.css`, 'utf8')
+  it('a regra dos itens da grade não tem especificidade, para as classes do item prevalecerem', async () => {
+    // O teste roda no Node, mas o tsconfig do app não tem os tipos dele; o CSS com ?raw chega vazio.
+    const fs = await import('node:fs' as string)
+    const css: string = fs.readFileSync(`${(globalThis as any).process.cwd()}/src/style.css`, 'utf8')
     const regra = css.match(/@utility grade-cartoes \{[\s\S]*?\n\}/)![0]
     expect(regra).toContain(':where(& > li)')
   })
