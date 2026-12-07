@@ -16,6 +16,26 @@ O app desktop usa o mesmo código Vue do celular, dentro do [Tauri 2](https://ta
 
 O código específico do desktop fica em `src/platform/` e atrás de `ehDesktop()`.
 
+## Layout do desktop
+
+No desktop as telas aproveitam a largura da janela, e o celular e o tablet continuam exatamente como antes. O layout próprio vale só no app Tauri, nunca pela largura da tela: um tablet deitado tem a mesma largura de um notebook e segue com o layout do celular.
+
+- **Classe `desktop` no `<html>`:** `marcarDesktop()` (`src/platform/index.ts`) a coloca na abertura do app, só no Tauri.
+- **Variante `desk:`** (`src/style.css`): `desk:lg:grid`, `desk:grade-cartoes` etc. valem só com a classe `desktop`. No celular a classe fica no elemento sem efeito.
+- **`useDesktop()`** (`src/composables/useDesktop.ts`): para o que muda de estrutura, como `v-if="desktop"`.
+- **`DesktopGrupo`** (`src/components/desktop/`): no desktop vira um `<div>` com as classes recebidas; no celular renderiza só os filhos, sem elemento a mais. Serve para agrupar seções em colunas sem mexer no DOM do celular.
+- **`grade-cartoes`:** utilitário que transforma uma `ul.list` em grade de cartões lado a lado (`desk:grade-cartoes`).
+- **`src/components/desktop/`:** componentes que só o desktop usa (barra de ações do pedido, painel de itens, `DesktopGrupo`).
+
+O que já mudou (fase 1): o shell usa a largura da janela, as ações do rodapé ficam à direita, o pedido mostra as ações numa barra em vez de "Mais ações", os produtos aparecem em grade com os itens do pedido num painel ao lado (janela a partir de 1280 px) e as etapas Cliente, Pagamento e Revisão ficam em duas colunas (a partir de 1024 px).
+
+**Regra:** nunca alterar uma classe existente por causa do desktop. Acrescente `desk:...`, use `DesktopGrupo` ou um `v-if` com `useDesktop()`.
+
+O celular fica protegido por duas verificações:
+
+- **Snapshots do DOM** (`*.mobile.test.ts`, com `semDesk` de `src/test/`): comparam o HTML do celular sem os tokens `desk:` e sem comentários. Se um snapshot falhar, o celular mudou: corrija o código, não regrave o snapshot com `-u`.
+- **Capturas do emulador** (`scripts/capturas-mobile.sh`): `capturar` grava as telas em `capturas/<pasta>` (com a barra de status fixa no modo demo do Android), e `comparar` confere os pixels de duas pastas, ignorando a barra de status. Grave antes e depois da mudança, no celular e no tablet, em retrato e paisagem.
+
 ## Pré-requisitos
 
 - Node 22 e Rust stable (`rustup`).
