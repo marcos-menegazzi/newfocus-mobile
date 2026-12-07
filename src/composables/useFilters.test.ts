@@ -68,6 +68,30 @@ describe('no desktop', () => {
     expect(aplicar).toHaveBeenCalledTimes(1)
   })
 
+  it('mudanças durante uma busca esperam e geram uma busca só, com os filtros finais', async () => {
+    desktop.useDesktop.mockReturnValue(true)
+    const pendentes: Array<() => void> = []
+    const vistos: string[] = []
+    const f = useFilters({ ...PADRAO }, () => {
+      vistos.push(f.filtros.status)
+      return new Promise<void>((r) => pendentes.push(r))
+    })
+    f.filtros.status = 'A'
+    await nextTick()
+    expect(vistos).toEqual(['A'])
+    f.filtros.status = 'B'
+    await nextTick()
+    f.filtros.status = 'C'
+    await nextTick()
+    // A primeira busca ainda não terminou: nenhuma outra começa junto com ela.
+    expect(vistos).toEqual(['A'])
+    pendentes[0]()
+    await vi.waitFor(() => expect(vistos).toEqual(['A', 'C']))
+    pendentes[1]()
+    await Promise.resolve()
+    expect(vistos).toEqual(['A', 'C'])
+  })
+
   it('abrir não mostra folha', () => {
     desktop.useDesktop.mockReturnValue(true)
     const f = useFilters({ ...PADRAO }, vi.fn())
