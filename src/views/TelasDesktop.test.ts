@@ -208,6 +208,8 @@ describe('Objetivos', () => {
     const item = [...host.querySelectorAll('li')].find((l) => l.textContent?.includes('FERRAGENS'))!
     const lista = item.parentElement!
     expect(lista.classList).toContain('desk:grade-cartoes')
+    // Abrir um cartão não estica os vizinhos da mesma linha.
+    expect(lista.classList).toContain('desk:items-start')
     expect([...lista.children].every((c) => c.tagName === 'LI')).toBe(true)
     item.querySelector('button')!.click()
     await vi.waitFor(() => expect(item.textContent).toContain('Faltante'))
