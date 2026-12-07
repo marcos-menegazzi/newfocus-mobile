@@ -162,6 +162,45 @@ describe('desktop', () => {
     vi.unstubAllGlobals()
   })
 
+  function secao(host: HTMLElement, titulo: string): HTMLElement {
+    const h2 = [...host.querySelectorAll('section h2')].find((h) => h.textContent?.trim() === titulo)
+    const s = h2?.closest('section')
+    if (!s) throw new Error(`seção ${titulo} não encontrada`)
+    return s as HTMLElement
+  }
+
+  it('no desktop a Revisão fica em duas colunas: Cliente e Produtos à esquerda, Pagamento e Observações à direita', async () => {
+    desktop.useDesktop.mockReturnValue(true)
+    const { host, app } = await abrir({ etapa: 3 })
+    await vi.waitFor(() => secao(host, 'Observações'))
+    const [cli, prod, pag, obs] = ['Cliente', 'Produtos', 'Pagamento', 'Observações'].map((t) => secao(host, t))
+    expect(cli.parentElement).toBe(prod.parentElement)
+    expect(pag.parentElement).toBe(obs.parentElement)
+    expect(cli.parentElement).not.toBe(pag.parentElement)
+    expect(cli.parentElement!.parentElement).toBe(pag.parentElement!.parentElement)
+    expect(cli.parentElement!.parentElement!.classList).toContain('lg:grid-cols-2')
+    app.unmount()
+  })
+
+  it('no desktop a etapa Cliente põe o cliente e as condições lado a lado', async () => {
+    desktop.useDesktop.mockReturnValue(true)
+    const { host, app } = await abrir({ etapa: 0 })
+    await vi.waitFor(() => expect(host.querySelector('fieldset')).not.toBeNull())
+    const fieldset = host.querySelector('fieldset')!
+    const cliente = fieldset.previousElementSibling
+    expect(cliente?.tagName).toBe('SECTION')
+    expect(fieldset.parentElement!.classList).toContain('lg:grid-cols-2')
+    app.unmount()
+  })
+
+  it('no desktop o Pagamento distribui as seções em duas colunas', async () => {
+    desktop.useDesktop.mockReturnValue(true)
+    const { host, app } = await abrir({ etapa: 2 })
+    await vi.waitFor(() => secao(host, 'Parcelas'))
+    expect(secao(host, 'Parcelas').closest('fieldset')!.classList).toContain('desk:lg:grid-cols-2')
+    app.unmount()
+  })
+
   it('no celular continua o botão Mais ações, sem a barra', async () => {
     const { host, app } = await abrir()
     await vi.waitFor(() => expect(host.querySelector('button[aria-label="Mais ações"]')).not.toBeNull())

@@ -1449,118 +1449,120 @@ watch(
           <p class="meta mt-1">{{ isEdit ? 'Confira os dados do pedido.' : 'As condições vêm do último pedido e se ajustam ao cliente escolhido. Confira antes de continuar.' }}</p>
         </div>
 
-        <section class="panel p-4 space-y-4">
-          <button type="button" class="input text-left flex items-center gap-3 py-3" v-bind="attrsCampo('cliente')" aria-haspopup="dialog" :disabled="travado" @click="abrirCliente">
-            <span class="h-10 w-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
-              <Icon name="users" />
-            </span>
-            <span class="min-w-0 flex-1">
-              <span v-if="cliente.codigo" class="block font-semibold truncate">{{ cliente.fantasia || cliente.razao }}</span>
-              <span v-else class="block text-ink-400">Selecionar cliente</span>
-            </span>
-            <span v-if="aberto && !travado" class="link">{{ cliente.codigo ? 'Trocar' : 'Escolher' }}</span>
-          </button>
-          <FieldError id="erro-cliente" :msg="erroDe('cliente')" />
-          <template v-if="cliente.codigo">
-            <dl class="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-              <div><dt class="meta text-xs">Código</dt><dd class="font-medium tabular-nums">{{ cliente.codigo }}</dd></div>
-              <div><dt class="meta text-xs">CNPJ/CPF</dt><dd class="font-medium tabular-nums">{{ cliente.cnpj || '—' }}</dd></div>
-              <div><dt class="meta text-xs">Limite de crédito</dt><dd class="font-medium tabular-nums">R$ {{ formatReal(cliente.limcred) }}</dd></div>
-              <div>
-                <dt class="meta text-xs">Crédito disponível</dt>
-                <dd class="font-medium tabular-nums" :class="{ 'text-danger-700': credito < 0 }">R$ {{ formatReal(credito) }}</dd>
+        <DesktopGrupo class="lg:grid lg:grid-cols-2 gap-4 items-start space-y-4 lg:space-y-0">
+          <section class="panel p-4 space-y-4">
+            <button type="button" class="input text-left flex items-center gap-3 py-3" v-bind="attrsCampo('cliente')" aria-haspopup="dialog" :disabled="travado" @click="abrirCliente">
+              <span class="h-10 w-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
+                <Icon name="users" />
+              </span>
+              <span class="min-w-0 flex-1">
+                <span v-if="cliente.codigo" class="block font-semibold truncate">{{ cliente.fantasia || cliente.razao }}</span>
+                <span v-else class="block text-ink-400">Selecionar cliente</span>
+              </span>
+              <span v-if="aberto && !travado" class="link">{{ cliente.codigo ? 'Trocar' : 'Escolher' }}</span>
+            </button>
+            <FieldError id="erro-cliente" :msg="erroDe('cliente')" />
+            <template v-if="cliente.codigo">
+              <dl class="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                <div><dt class="meta text-xs">Código</dt><dd class="font-medium tabular-nums">{{ cliente.codigo }}</dd></div>
+                <div><dt class="meta text-xs">CNPJ/CPF</dt><dd class="font-medium tabular-nums">{{ cliente.cnpj || '—' }}</dd></div>
+                <div><dt class="meta text-xs">Limite de crédito</dt><dd class="font-medium tabular-nums">R$ {{ formatReal(cliente.limcred) }}</dd></div>
+                <div>
+                  <dt class="meta text-xs">Crédito disponível</dt>
+                  <dd class="font-medium tabular-nums" :class="{ 'text-danger-700': credito < 0 }">R$ {{ formatReal(credito) }}</dd>
+                </div>
+                <div><dt class="meta text-xs">Saldo retorno sucata</dt><dd class="font-medium tabular-nums">{{ formatNumero(cliente.saldo) }}</dd></div>
+              </dl>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" class="btn btn-tonal btn-sm" @click="abrirSucata">Saldo de sucata</button>
+                <button type="button" class="btn btn-tonal btn-sm" @click="abrirSaldos">Saldos do cliente</button>
               </div>
-              <div><dt class="meta text-xs">Saldo retorno sucata</dt><dd class="font-medium tabular-nums">{{ formatNumero(cliente.saldo) }}</dd></div>
-            </dl>
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" class="btn btn-tonal btn-sm" @click="abrirSucata">Saldo de sucata</button>
-              <button type="button" class="btn btn-tonal btn-sm" @click="abrirSaldos">Saldos do cliente</button>
-            </div>
-            <div v-if="consumidor" class="grid grid-cols-1 min-[400px]:grid-cols-2 gap-3">
-              <label class="block">
-                <span class="label">Nome do consumidor</span>
-                <input v-model="store.cabecalho.cliente_nome" type="text" maxlength="60" class="input" :disabled="travado" />
-              </label>
-              <label class="block">
-                <span class="label">CPF</span>
-                <input v-model="store.cabecalho.cliente_cpf" type="text" inputmode="numeric" maxlength="20" class="input" :disabled="travado" />
-              </label>
-            </div>
-          </template>
-        </section>
-
-        <fieldset class="min-w-0 space-y-4" :disabled="!aberto">
-          <section class="panel p-4 space-y-4">
-            <div>
-              <span class="label">Tipo</span>
-              <Segmented
-                :model-value="store.cabecalho.tipo"
-                @update:model-value="trocarTipo"
-                :options="[{ value: 'S', label: 'Saída' }, { value: 'E', label: 'Entrada' }, { value: 'O', label: 'Orçamento' }]"
-                label="Tipo do pedido"
-              />
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-              <label class="block">
-                <span class="label required">Data</span>
-                <input v-bind="attrsCampo('data')" v-model="store.cabecalho.data" type="date" class="input" />
-                <FieldError id="erro-data" :msg="erroDe('data')" />
-              </label>
-              <label class="block">
-                <span class="label">Nº da nota</span>
-                <input v-model="store.cabecalho.numero" type="text" inputmode="numeric" class="input" />
-              </label>
-            </div>
-            <label class="block">
-              <span class="label required">Empresa</span>
-              <SelectField v-model="store.cabecalho.empresa" :options="empresas.map((e) => ({ value: e.empresa, label: e.fantasia }))" title="Selecionar empresa" placeholder="Selecione a empresa" v-bind="attrsCampo('empresa')" :disabled="travado" @change="trocarEmpresa" />
-              <FieldError id="erro-empresa" :msg="erroDe('empresa')" />
-            </label>
-            <label class="block">
-              <span class="label">Vendedor</span>
-              <SelectField v-model="store.cabecalho.vendedor" :options="vendedores.map((v) => ({ value: v.codigo, label: v.nome }))" title="Selecionar vendedor" placeholder="Selecione o vendedor" />
-            </label>
+              <div v-if="consumidor" class="grid grid-cols-1 min-[400px]:grid-cols-2 gap-3">
+                <label class="block">
+                  <span class="label">Nome do consumidor</span>
+                  <input v-model="store.cabecalho.cliente_nome" type="text" maxlength="60" class="input" :disabled="travado" />
+                </label>
+                <label class="block">
+                  <span class="label">CPF</span>
+                  <input v-model="store.cabecalho.cliente_cpf" type="text" inputmode="numeric" maxlength="20" class="input" :disabled="travado" />
+                </label>
+              </div>
+            </template>
           </section>
 
-          <section class="panel p-4 space-y-4">
-            <h3 class="section-title">Condições comerciais</h3>
-            <div>
-              <span class="label required">Operação</span>
-              <button type="button" class="input text-left flex items-center justify-between gap-2" v-bind="attrsCampo('operacao')" aria-haspopup="dialog" @click="abrirOperacao">
-                <span class="truncate" :class="store.cabecalho.operacao ? '' : 'text-ink-400'">{{ operacaoLabel }}</span>
-                <Icon name="chevron-down" class="text-ink-500" />
-              </button>
-              <FieldError id="erro-operacao" :msg="erroDe('operacao')" />
-              <p v-if="store.cabecalho.operacao" class="meta mt-1.5">
-                Cobrança {{ store.cabecalho.cobranca || '—' }}, local {{ store.cabecalho.local ?? '—' }}
-              </p>
-            </div>
-            <p v-if="travado && aberto" class="meta">Empresa, cliente e condição não mudam enquanto houver itens no pedido.</p>
-            <label class="block">
-              <span class="label required">Condição de pagamento</span>
-              <SelectField v-model="store.cabecalho.condpag" :options="opcoes.condicoes.map((c) => ({ value: c.codigo, label: c.descr }))" title="Selecionar condição de pagamento" placeholder="Selecione a condição" v-bind="attrsCampo('condicao')" :disabled="travado" @change="trocarCondicao" />
-              <FieldError id="erro-condicao" :msg="erroDe('condicao')" />
-            </label>
-            <label class="block">
-              <span class="label required">Tabela de preço</span>
-              <SelectField v-model="store.cabecalho.tabela" :options="opcoes.tabelas.map((t) => ({ value: t.codigo, label: comCodigo(t.codigo, t.descricao) }))" title="Selecionar tabela de preço" placeholder="Selecione a tabela" v-bind="attrsCampo('tabela')" />
-              <FieldError id="erro-tabela" :msg="erroDe('tabela')" />
-            </label>
-            <div>
-              <span class="label required">Carga</span>
-              <button type="button" class="input text-left flex items-center justify-between gap-2" v-bind="attrsCampo('carga')" aria-haspopup="dialog" @click="abrirCarga">
-                <span class="truncate" :class="store.cabecalho.carga ? '' : 'text-ink-400'">{{ cargaLabel }}</span>
-                <Icon name="chevron-down" class="text-ink-500 shrink-0" />
-              </button>
-              <FieldError id="erro-carga" :msg="erroDe('carga')" />
-            </div>
-            <label class="block">
-              <span class="label required">Comissão</span>
-              <SelectField v-model="store.cabecalho.comissao" :options="comissoes.map((c) => ({ value: c.codigo, label: c.descricao }))" title="Selecionar comissão" placeholder="Selecione a comissão" v-bind="attrsCampo('comissao')" />
-              <FieldError id="erro-comissao" :msg="erroDe('comissao')" />
-            </label>
-          </section>
-        </fieldset>
+          <fieldset class="min-w-0 space-y-4" :disabled="!aberto">
+            <section class="panel p-4 space-y-4">
+              <div>
+                <span class="label">Tipo</span>
+                <Segmented
+                  :model-value="store.cabecalho.tipo"
+                  @update:model-value="trocarTipo"
+                  :options="[{ value: 'S', label: 'Saída' }, { value: 'E', label: 'Entrada' }, { value: 'O', label: 'Orçamento' }]"
+                  label="Tipo do pedido"
+                />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <label class="block">
+                  <span class="label required">Data</span>
+                  <input v-bind="attrsCampo('data')" v-model="store.cabecalho.data" type="date" class="input" />
+                  <FieldError id="erro-data" :msg="erroDe('data')" />
+                </label>
+                <label class="block">
+                  <span class="label">Nº da nota</span>
+                  <input v-model="store.cabecalho.numero" type="text" inputmode="numeric" class="input" />
+                </label>
+              </div>
+              <label class="block">
+                <span class="label required">Empresa</span>
+                <SelectField v-model="store.cabecalho.empresa" :options="empresas.map((e) => ({ value: e.empresa, label: e.fantasia }))" title="Selecionar empresa" placeholder="Selecione a empresa" v-bind="attrsCampo('empresa')" :disabled="travado" @change="trocarEmpresa" />
+                <FieldError id="erro-empresa" :msg="erroDe('empresa')" />
+              </label>
+              <label class="block">
+                <span class="label">Vendedor</span>
+                <SelectField v-model="store.cabecalho.vendedor" :options="vendedores.map((v) => ({ value: v.codigo, label: v.nome }))" title="Selecionar vendedor" placeholder="Selecione o vendedor" />
+              </label>
+            </section>
+
+            <section class="panel p-4 space-y-4">
+              <h3 class="section-title">Condições comerciais</h3>
+              <div>
+                <span class="label required">Operação</span>
+                <button type="button" class="input text-left flex items-center justify-between gap-2" v-bind="attrsCampo('operacao')" aria-haspopup="dialog" @click="abrirOperacao">
+                  <span class="truncate" :class="store.cabecalho.operacao ? '' : 'text-ink-400'">{{ operacaoLabel }}</span>
+                  <Icon name="chevron-down" class="text-ink-500" />
+                </button>
+                <FieldError id="erro-operacao" :msg="erroDe('operacao')" />
+                <p v-if="store.cabecalho.operacao" class="meta mt-1.5">
+                  Cobrança {{ store.cabecalho.cobranca || '—' }}, local {{ store.cabecalho.local ?? '—' }}
+                </p>
+              </div>
+              <p v-if="travado && aberto" class="meta">Empresa, cliente e condição não mudam enquanto houver itens no pedido.</p>
+              <label class="block">
+                <span class="label required">Condição de pagamento</span>
+                <SelectField v-model="store.cabecalho.condpag" :options="opcoes.condicoes.map((c) => ({ value: c.codigo, label: c.descr }))" title="Selecionar condição de pagamento" placeholder="Selecione a condição" v-bind="attrsCampo('condicao')" :disabled="travado" @change="trocarCondicao" />
+                <FieldError id="erro-condicao" :msg="erroDe('condicao')" />
+              </label>
+              <label class="block">
+                <span class="label required">Tabela de preço</span>
+                <SelectField v-model="store.cabecalho.tabela" :options="opcoes.tabelas.map((t) => ({ value: t.codigo, label: comCodigo(t.codigo, t.descricao) }))" title="Selecionar tabela de preço" placeholder="Selecione a tabela" v-bind="attrsCampo('tabela')" />
+                <FieldError id="erro-tabela" :msg="erroDe('tabela')" />
+              </label>
+              <div>
+                <span class="label required">Carga</span>
+                <button type="button" class="input text-left flex items-center justify-between gap-2" v-bind="attrsCampo('carga')" aria-haspopup="dialog" @click="abrirCarga">
+                  <span class="truncate" :class="store.cabecalho.carga ? '' : 'text-ink-400'">{{ cargaLabel }}</span>
+                  <Icon name="chevron-down" class="text-ink-500 shrink-0" />
+                </button>
+                <FieldError id="erro-carga" :msg="erroDe('carga')" />
+              </div>
+              <label class="block">
+                <span class="label required">Comissão</span>
+                <SelectField v-model="store.cabecalho.comissao" :options="comissoes.map((c) => ({ value: c.codigo, label: c.descricao }))" title="Selecionar comissão" placeholder="Selecione a comissão" v-bind="attrsCampo('comissao')" />
+                <FieldError id="erro-comissao" :msg="erroDe('comissao')" />
+              </label>
+            </section>
+          </fieldset>
+        </DesktopGrupo>
       </template>
 
       <!-- 2. Produtos -->
@@ -1703,7 +1705,7 @@ watch(
 
       <!-- 3. Pagamento -->
       <template v-else-if="step === 2">
-        <fieldset class="min-w-0 space-y-4" :disabled="!aberto">
+        <fieldset class="min-w-0 space-y-4 desk:lg:grid desk:lg:grid-cols-2 desk:lg:gap-4 desk:lg:items-start desk:lg:space-y-0" :disabled="!aberto">
           <section class="panel p-4 space-y-4">
             <div class="flex items-start justify-between gap-3">
               <div>
@@ -1838,98 +1840,104 @@ watch(
           </p>
         </div>
 
-        <section class="panel overflow-hidden" aria-labelledby="revisao-cliente">
-          <div class="p-4">
-            <div class="flex items-baseline justify-between gap-3">
-              <h2 id="revisao-cliente" class="section-title">Cliente</h2>
-              <button type="button" class="link" :aria-label="`${aberto ? 'Editar' : 'Ver'} cliente e condições`" @click="goTo(0)">{{ aberto ? 'Editar' : 'Ver' }}</button>
-            </div>
-            <div class="mt-3 flex items-start gap-3">
-              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600" aria-hidden="true">
-                <Icon name="users" />
-              </span>
-              <div class="min-w-0">
-                <p class="break-words text-base font-semibold leading-snug">{{ clienteRevisao }}</p>
-                <p v-if="razaoRevisao && razaoRevisao !== clienteRevisao" class="mt-0.5 break-words text-sm text-ink-700">{{ razaoRevisao }}</p>
+        <DesktopGrupo class="lg:grid lg:grid-cols-2 gap-4 items-start space-y-4 lg:space-y-0">
+          <DesktopGrupo class="space-y-4 min-w-0">
+            <section class="panel overflow-hidden" aria-labelledby="revisao-cliente">
+              <div class="p-4">
+                <div class="flex items-baseline justify-between gap-3">
+                  <h2 id="revisao-cliente" class="section-title">Cliente</h2>
+                  <button type="button" class="link" :aria-label="`${aberto ? 'Editar' : 'Ver'} cliente e condições`" @click="goTo(0)">{{ aberto ? 'Editar' : 'Ver' }}</button>
+                </div>
+                <div class="mt-3 flex items-start gap-3">
+                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600" aria-hidden="true">
+                    <Icon name="users" />
+                  </span>
+                  <div class="min-w-0">
+                    <p class="break-words text-base font-semibold leading-snug">{{ clienteRevisao }}</p>
+                    <p v-if="razaoRevisao && razaoRevisao !== clienteRevisao" class="mt-0.5 break-words text-sm text-ink-700">{{ razaoRevisao }}</p>
+                  </div>
+                </div>
+                <dl v-if="cliente.codigo || store.cabecalho.clifor || cliente.cnpj || store.cabecalho.cliente_cpf" class="mt-3 grid grid-cols-2 gap-3 text-sm">
+                  <div v-if="cliente.codigo || store.cabecalho.clifor">
+                    <dt class="meta">Código do cliente</dt>
+                    <dd class="font-medium tabular-nums">{{ cliente.codigo || store.cabecalho.clifor }}</dd>
+                  </div>
+                  <div v-if="cliente.cnpj || store.cabecalho.cliente_cpf" class="min-w-0">
+                    <dt class="meta">CNPJ/CPF</dt>
+                    <dd class="break-words font-medium tabular-nums">{{ cliente.cnpj || store.cabecalho.cliente_cpf }}</dd>
+                  </div>
+                </dl>
               </div>
-            </div>
-            <dl v-if="cliente.codigo || store.cabecalho.clifor || cliente.cnpj || store.cabecalho.cliente_cpf" class="mt-3 grid grid-cols-2 gap-3 text-sm">
-              <div v-if="cliente.codigo || store.cabecalho.clifor">
-                <dt class="meta">Código do cliente</dt>
-                <dd class="font-medium tabular-nums">{{ cliente.codigo || store.cabecalho.clifor }}</dd>
+              <div class="border-t border-ink-100 p-4">
+                <h3 class="section-title">Condições do pedido</h3>
+                <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
+                  <div v-for="campo in condicoesRevisao" :key="campo.label" class="min-w-0">
+                    <dt class="meta">{{ campo.label }}</dt>
+                    <dd class="break-words font-medium">{{ campo.valor || '—' }}</dd>
+                  </div>
+                </dl>
               </div>
-              <div v-if="cliente.cnpj || store.cabecalho.cliente_cpf" class="min-w-0">
-                <dt class="meta">CNPJ/CPF</dt>
-                <dd class="break-words font-medium tabular-nums">{{ cliente.cnpj || store.cabecalho.cliente_cpf }}</dd>
-              </div>
-            </dl>
-          </div>
-          <div class="border-t border-ink-100 p-4">
-            <h3 class="section-title">Condições do pedido</h3>
-            <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
-              <div v-for="campo in condicoesRevisao" :key="campo.label" class="min-w-0">
-                <dt class="meta">{{ campo.label }}</dt>
-                <dd class="break-words font-medium">{{ campo.valor || '—' }}</dd>
-              </div>
-            </dl>
-          </div>
-        </section>
+            </section>
 
-        <section class="panel overflow-hidden">
-          <div class="px-4 pt-4 pb-3">
-            <div class="flex items-baseline justify-between gap-3">
-              <h2 class="section-title">Produtos</h2>
-              <button class="link shrink-0" @click="goTo(1); prodView = 'pedido'">{{ aberto ? 'Editar' : 'Ver' }}</button>
-            </div>
-            <LegendaDestaque v-if="itensDivergentes" class="mt-1.5" />
-          </div>
-          <p v-if="itens.length === 0" class="px-4 pb-4 text-sm text-ink-500">Nenhum item.</p>
-          <ul v-else class="divide-y divide-ink-100 border-t border-ink-100">
-            <li v-for="i in itens.slice(0, REVISAO_ITENS)" :key="i.idpedido" class="px-4 py-3">
-              <ItemPedido :item="i" :detalhes="detalhesDoItem(i)" />
-            </li>
-          </ul>
-          <div v-if="itens.length > REVISAO_ITENS" class="border-t border-ink-100 px-4 py-3">
-            <button class="link" @click="goTo(1); prodView = 'pedido'">
-              Ver todos os {{ itens.length }} itens
-            </button>
-          </div>
-        </section>
+            <section class="panel overflow-hidden">
+              <div class="px-4 pt-4 pb-3">
+                <div class="flex items-baseline justify-between gap-3">
+                  <h2 class="section-title">Produtos</h2>
+                  <button class="link shrink-0" @click="goTo(1); prodView = 'pedido'">{{ aberto ? 'Editar' : 'Ver' }}</button>
+                </div>
+                <LegendaDestaque v-if="itensDivergentes" class="mt-1.5" />
+              </div>
+              <p v-if="itens.length === 0" class="px-4 pb-4 text-sm text-ink-500">Nenhum item.</p>
+              <ul v-else class="divide-y divide-ink-100 border-t border-ink-100">
+                <li v-for="i in itens.slice(0, REVISAO_ITENS)" :key="i.idpedido" class="px-4 py-3">
+                  <ItemPedido :item="i" :detalhes="detalhesDoItem(i)" />
+                </li>
+              </ul>
+              <div v-if="itens.length > REVISAO_ITENS" class="border-t border-ink-100 px-4 py-3">
+                <button class="link" @click="goTo(1); prodView = 'pedido'">
+                  Ver todos os {{ itens.length }} itens
+                </button>
+              </div>
+            </section>
+          </DesktopGrupo>
 
-        <section class="panel p-4">
-          <div class="flex items-baseline justify-between gap-3 mb-1.5">
-            <h2 class="section-title">Pagamento</h2>
-            <button class="link" @click="goTo(2)">{{ aberto ? 'Editar' : 'Ver' }}</button>
-          </div>
-          <div v-for="pa in parcelas" :key="pa.idfinanceiro" class="flex justify-between gap-3 py-1.5 text-sm">
-            <span class="min-w-0 truncate">{{ pa.cobdesc || pa.cobranca }}, {{ pa.condesc || pa.condicao }}</span>
-            <span class="font-semibold tabular-nums shrink-0">R$ {{ formatReal(pa.valor) }}</span>
-          </div>
-          <p v-if="parcelas.length === 0" class="text-sm text-ink-500">Nenhuma parcela.</p>
-          <p
-            v-if="exigeDistribuir"
-            class="mt-2 flex items-center gap-1.5 text-[13px] font-semibold"
-            :class="pagamentoOk ? 'text-success-600' : 'text-sun-800'"
-          >
-            <Icon :name="pagamentoOk ? 'check' : 'alert'" :size="16" :stroke="2.2" />
-            {{ pagamentoOk ? 'Total distribuído' : `${faltaLabel} R$ ${formatReal(Math.abs(remaining))}` }}
-          </p>
-          <p v-if="Number(store.cabecalho.valor_frete) > 0 || snquilo || snunidade" class="mt-1 meta">
-            {{ [Number(store.cabecalho.valor_frete) > 0 && `frete R$ ${formatReal(store.cabecalho.valor_frete)}`, snquilo && `acréscimo R$ ${formatReal(acrescimo.vlquilo)}/kg`, snunidade && `acréscimo R$ ${formatReal(acrescimo.vlunidade)}/un`].filter(Boolean).join(', ') }}
-          </p>
-        </section>
+          <DesktopGrupo class="space-y-4 min-w-0">
+            <section class="panel p-4">
+              <div class="flex items-baseline justify-between gap-3 mb-1.5">
+                <h2 class="section-title">Pagamento</h2>
+                <button class="link" @click="goTo(2)">{{ aberto ? 'Editar' : 'Ver' }}</button>
+              </div>
+              <div v-for="pa in parcelas" :key="pa.idfinanceiro" class="flex justify-between gap-3 py-1.5 text-sm">
+                <span class="min-w-0 truncate">{{ pa.cobdesc || pa.cobranca }}, {{ pa.condesc || pa.condicao }}</span>
+                <span class="font-semibold tabular-nums shrink-0">R$ {{ formatReal(pa.valor) }}</span>
+              </div>
+              <p v-if="parcelas.length === 0" class="text-sm text-ink-500">Nenhuma parcela.</p>
+              <p
+                v-if="exigeDistribuir"
+                class="mt-2 flex items-center gap-1.5 text-[13px] font-semibold"
+                :class="pagamentoOk ? 'text-success-600' : 'text-sun-800'"
+              >
+                <Icon :name="pagamentoOk ? 'check' : 'alert'" :size="16" :stroke="2.2" />
+                {{ pagamentoOk ? 'Total distribuído' : `${faltaLabel} R$ ${formatReal(Math.abs(remaining))}` }}
+              </p>
+              <p v-if="Number(store.cabecalho.valor_frete) > 0 || snquilo || snunidade" class="mt-1 meta">
+                {{ [Number(store.cabecalho.valor_frete) > 0 && `frete R$ ${formatReal(store.cabecalho.valor_frete)}`, snquilo && `acréscimo R$ ${formatReal(acrescimo.vlquilo)}/kg`, snunidade && `acréscimo R$ ${formatReal(acrescimo.vlunidade)}/un`].filter(Boolean).join(', ') }}
+              </p>
+            </section>
 
-        <section class="panel p-4 space-y-4">
-          <h2 class="section-title">Observações</h2>
-          <label class="block">
-            <span class="label">Observação</span>
-            <textarea v-model="store.cabecalho.obsped" rows="2" class="input" :disabled="!aberto" @change="salvarCampo" />
-          </label>
-          <label class="block">
-            <span class="label">Complemento</span>
-            <textarea v-model="store.cabecalho.complemento" rows="2" class="input" :disabled="!aberto" @change="salvarCampo" />
-          </label>
-        </section>
+            <section class="panel p-4 space-y-4">
+              <h2 class="section-title">Observações</h2>
+              <label class="block">
+                <span class="label">Observação</span>
+                <textarea v-model="store.cabecalho.obsped" rows="2" class="input" :disabled="!aberto" @change="salvarCampo" />
+              </label>
+              <label class="block">
+                <span class="label">Complemento</span>
+                <textarea v-model="store.cabecalho.complemento" rows="2" class="input" :disabled="!aberto" @change="salvarCampo" />
+              </label>
+            </section>
+          </DesktopGrupo>
+        </DesktopGrupo>
       </template>
     </div>
 
