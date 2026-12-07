@@ -26,8 +26,12 @@ No desktop as telas aproveitam a largura da janela, e o celular e o tablet conti
 - **`DesktopGrupo`** (`src/components/desktop/`): no desktop vira um `<div>` com as classes recebidas; no celular renderiza só os filhos, sem elemento a mais. Serve para agrupar seções em colunas sem mexer no DOM do celular.
 - **`grade-cartoes`:** utilitário que transforma uma `ul.list` em grade de cartões lado a lado (`desk:grade-cartoes`).
 - **`src/components/desktop/`:** componentes que só o desktop usa (barra de ações do pedido, painel de itens, `DesktopGrupo`).
+- **`PainelFiltros`** (`src/components/desktop/`) **e `useFilters`:** no desktop os filtros das listas ficam numa barra sempre visível acima da lista e valem na hora, sem botão Aplicar; no celular continuam na folha "Filtros", como antes.
+- **`.tabela`** (`src/style.css`): estilo das tabelas de Pedidos, Títulos e Histórico.
 
 O que já mudou (fase 1): o shell usa a largura da janela, as ações do rodapé ficam à direita, o pedido mostra as ações numa barra em vez de "Mais ações", os produtos aparecem em grade com os itens do pedido num painel ao lado (janela a partir de 1280 px) e as etapas Cliente, Pagamento e Revisão ficam em duas colunas (a partir de 1024 px).
+
+Fase 2 (listas): Clientes, Produtos, Pedidos, Histórico, Agenda e Objetivos têm a barra de filtros fixa; Clientes, Produtos e a Agenda aparecem em grade de cartões; Pedidos, Títulos e Histórico viram tabelas com a janela a partir de 900 px (abaixo disso, a lista de cartões), e em Pedidos as ações NF-e, Boleto e Reenviar ficam na própria linha.
 
 **Regra:** nunca alterar uma classe existente por causa do desktop. Acrescente `desk:...`, use `DesktopGrupo` ou um `v-if` com `useDesktop()`.
 
