@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import DesktopGrupo from '../components/desktop/DesktopGrupo.vue'
 import { RouterLink } from 'vue-router'
 import AppShell from '../components/AppShell.vue'
 import Icon from '../components/Icon.vue'
@@ -105,116 +106,120 @@ useAoVoltar(carregar)
 
 <template>
   <AppShell title="Início">
-    <div class="page">
+    <div class="page desk:max-w-[80rem] desk:mx-auto">
       <AvisoImportacao />
       <!-- Muitos vendedores recebem o aparelho já logado: usuário e versão ficam à vista. -->
-      <section class="panel overflow-hidden" aria-label="Conta e sincronização">
-        <div class="flex items-center gap-3 px-4 py-3">
-          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-semibold text-brand-600" aria-hidden="true">
-            {{ iniciais }}
-          </span>
-          <p class="min-w-0 flex-1">
-            <span class="block meta text-xs">Conectado como</span>
-            <span class="block truncate text-[15px] font-semibold">{{ auth.usuario?.usuario }}</span>
-          </p>
-          <p class="shrink-0 text-right">
-            <span class="block meta text-xs">Versão</span>
-            <span class="block text-[13px] font-medium tabular-nums text-ink-700">{{ APP_VERSION }} ({{ VERSAO_COMPILACAO }})</span>
-          </p>
-        </div>
-        <RouterLink
-          :to="{ name: 'sync' }"
-          class="list-row flex items-center gap-3 border-t"
-          :class="sinc.alerta ? 'border-sun-400/40 bg-sun-100 text-sun-800 active:brightness-95' : 'border-ink-100'"
-        >
-          <span
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
-            :class="sinc.alerta ? 'bg-sun-400/25' : 'bg-ink-50 text-ink-700'"
-            aria-hidden="true"
-          >
-            <Icon :name="sinc.icon" :size="20" />
-          </span>
-          <span class="min-w-0 flex-1">
-            <span class="block text-[15px] font-semibold">{{ sinc.titulo }}</span>
-            <span class="block text-[13px] tabular-nums" :class="sinc.alerta ? '' : 'text-ink-500'">{{ sinc.detalhe }}</span>
-          </span>
-          <Icon name="chevron-right" :size="20" class="shrink-0 opacity-70" />
-        </RouterLink>
-      </section>
-
-      <section class="rounded-3xl on-navy bg-brand-600 text-cream px-5 pt-5 pb-6" aria-labelledby="hero-title" :aria-busy="loading">
-        <p id="hero-title" class="text-cream-dim text-[15px]">Vendas faturadas em {{ mes }}</p>
-        <p class="mt-2 flex items-baseline gap-1.5">
-          <span class="text-cream-dim text-xl font-medium">R$</span>
-          <span v-if="loading" class="skeleton h-11 w-44" aria-hidden="true" />
-          <span v-else class="figure text-[44px] sm:text-[52px] break-all">{{ formatReal(vendasTotal) }}</span>
-        </p>
-        <p class="mt-1.5 text-cream-dim text-sm min-h-5">{{ loading ? 'Calculando…' : vendasLabel }}</p>
-
-        <div class="mt-6 grid grid-cols-1 min-[420px]:grid-cols-2 gap-x-6 gap-y-5">
-          <div>
-            <div class="flex items-baseline justify-between gap-2 mb-2">
-              <span class="text-sm">Clientes positivados</span>
-              <span class="text-sm font-semibold tabular-nums">{{ loading ? '' : pct(clientesPositivados, totalClientes) }}</span>
+      <DesktopGrupo class="xl:grid xl:grid-cols-2 gap-4 items-start space-y-4 xl:space-y-0">
+        <DesktopGrupo class="space-y-4 min-w-0">
+          <section class="panel overflow-hidden" aria-label="Conta e sincronização">
+            <div class="flex items-center gap-3 px-4 py-3">
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-semibold text-brand-600" aria-hidden="true">
+                {{ iniciais }}
+              </span>
+              <p class="min-w-0 flex-1">
+                <span class="block meta text-xs">Conectado como</span>
+                <span class="block truncate text-[15px] font-semibold">{{ auth.usuario?.usuario }}</span>
+              </p>
+              <p class="shrink-0 text-right">
+                <span class="block meta text-xs">Versão</span>
+                <span class="block text-[13px] font-medium tabular-nums text-ink-700">{{ APP_VERSION }} ({{ VERSAO_COMPILACAO }})</span>
+              </p>
             </div>
-            <Meter tone="dark" :value="clientesPositivados" :max="totalClientes" label="Clientes positivados no mês" />
-            <p class="mt-1.5 text-xs text-cream-dim tabular-nums min-h-4"><template v-if="!loading">{{ clientesPositivados }} de {{ totalClientes }}</template></p>
-          </div>
-          <div>
-            <div class="flex items-baseline justify-between gap-2 mb-2">
-              <span class="text-sm">Produtos positivados</span>
-              <span class="text-sm font-semibold tabular-nums">{{ loading ? '' : pct(produtosPositivados, totalProdutos) }}</span>
-            </div>
-            <Meter tone="dark" :value="produtosPositivados" :max="totalProdutos" label="Produtos positivados no mês" />
-            <p class="mt-1.5 text-xs text-cream-dim tabular-nums min-h-4"><template v-if="!loading">{{ produtosPositivados }} de {{ totalProdutos }}</template></p>
-          </div>
-        </div>
-      </section>
-
-      <div class="grid grid-cols-3 gap-2">
-        <RouterLink :to="{ name: 'pedido-novo' }" class="btn btn-primary flex-col gap-1 min-h-18 px-2 py-2 text-sm leading-tight text-center whitespace-normal">
-          <Icon name="cart" :size="22" />
-          Novo pedido
-        </RouterLink>
-        <RouterLink :to="{ name: 'cliente-novo' }" class="btn btn-secondary flex-col gap-1 min-h-18 px-2 py-2 text-sm leading-tight text-center whitespace-normal">
-          <Icon name="user-plus" :size="22" />
-          Novo cliente
-        </RouterLink>
-        <RouterLink :to="{ name: 'agenda' }" class="btn btn-secondary flex-col gap-1 min-h-18 px-2 py-2 text-sm leading-tight text-center whitespace-normal">
-          <Icon name="calendar" :size="22" />
-          Agenda
-        </RouterLink>
-      </div>
-
-      <section>
-        <div class="flex items-center justify-between mb-1 px-1">
-          <h2 class="section-title">Últimos pedidos</h2>
-          <RouterLink :to="{ name: 'pedidos' }" class="link inline-flex min-h-11 items-center">Ver todos</RouterLink>
-        </div>
-        <LoadingState v-if="loading" :rows="4" label="Carregando pedidos…" />
-        <div v-else-if="ultimosPedidos.length === 0" class="panel">
-          <EmptyState icon="orders" label="Nenhum pedido ainda" hint="Os pedidos que você criar aparecem aqui.">
-            <RouterLink :to="{ name: 'pedido-novo' }" class="btn btn-tonal btn-sm">Criar pedido</RouterLink>
-          </EmptyState>
-        </div>
-        <ul v-else class="list">
-          <li v-for="pedido in ultimosPedidos" :key="pedido.idpedido">
             <RouterLink
-              :to="{ name: 'pedido-edit', params: { numpedido: pedido.numpedido } }"
-              class="list-row flex items-center justify-between gap-3"
+              :to="{ name: 'sync' }"
+              class="list-row flex items-center gap-3 border-t"
+              :class="sinc.alerta ? 'border-sun-400/40 bg-sun-100 text-sun-800 active:brightness-95' : 'border-ink-100'"
             >
-              <div class="min-w-0">
-                <p class="text-[15px] font-medium leading-snug line-clamp-2">{{ pedido.fantasia }}</p>
-                <p class="meta tabular-nums">Nº {{ pedido.numpedido }}, {{ mudadata(pedido.data) }}</p>
-              </div>
-              <div class="flex flex-col items-end gap-1 shrink-0">
-                <p class="text-[15px] font-semibold tabular-nums">R$ {{ formatReal(pedido.total) }}</p>
-                <StatusChip :status="pedido.status" :itens="pedido.itens" />
-              </div>
+              <span
+                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
+                :class="sinc.alerta ? 'bg-sun-400/25' : 'bg-ink-50 text-ink-700'"
+                aria-hidden="true"
+              >
+                <Icon :name="sinc.icon" :size="20" />
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="block text-[15px] font-semibold">{{ sinc.titulo }}</span>
+                <span class="block text-[13px] tabular-nums" :class="sinc.alerta ? '' : 'text-ink-500'">{{ sinc.detalhe }}</span>
+              </span>
+              <Icon name="chevron-right" :size="20" class="shrink-0 opacity-70" />
             </RouterLink>
-          </li>
-        </ul>
-      </section>
+          </section>
+
+          <section class="rounded-3xl on-navy bg-brand-600 text-cream px-5 pt-5 pb-6" aria-labelledby="hero-title" :aria-busy="loading">
+            <p id="hero-title" class="text-cream-dim text-[15px]">Vendas faturadas em {{ mes }}</p>
+            <p class="mt-2 flex items-baseline gap-1.5">
+              <span class="text-cream-dim text-xl font-medium">R$</span>
+              <span v-if="loading" class="skeleton h-11 w-44" aria-hidden="true" />
+              <span v-else class="figure text-[44px] sm:text-[52px] break-all">{{ formatReal(vendasTotal) }}</span>
+            </p>
+            <p class="mt-1.5 text-cream-dim text-sm min-h-5">{{ loading ? 'Calculando…' : vendasLabel }}</p>
+
+            <div class="mt-6 grid grid-cols-1 min-[420px]:grid-cols-2 gap-x-6 gap-y-5">
+              <div>
+                <div class="flex items-baseline justify-between gap-2 mb-2">
+                  <span class="text-sm">Clientes positivados</span>
+                  <span class="text-sm font-semibold tabular-nums">{{ loading ? '' : pct(clientesPositivados, totalClientes) }}</span>
+                </div>
+                <Meter tone="dark" :value="clientesPositivados" :max="totalClientes" label="Clientes positivados no mês" />
+                <p class="mt-1.5 text-xs text-cream-dim tabular-nums min-h-4"><template v-if="!loading">{{ clientesPositivados }} de {{ totalClientes }}</template></p>
+              </div>
+              <div>
+                <div class="flex items-baseline justify-between gap-2 mb-2">
+                  <span class="text-sm">Produtos positivados</span>
+                  <span class="text-sm font-semibold tabular-nums">{{ loading ? '' : pct(produtosPositivados, totalProdutos) }}</span>
+                </div>
+                <Meter tone="dark" :value="produtosPositivados" :max="totalProdutos" label="Produtos positivados no mês" />
+                <p class="mt-1.5 text-xs text-cream-dim tabular-nums min-h-4"><template v-if="!loading">{{ produtosPositivados }} de {{ totalProdutos }}</template></p>
+              </div>
+            </div>
+          </section>
+
+          <div class="grid grid-cols-3 gap-2">
+            <RouterLink :to="{ name: 'pedido-novo' }" class="btn btn-primary flex-col gap-1 min-h-18 px-2 py-2 text-sm leading-tight text-center whitespace-normal">
+              <Icon name="cart" :size="22" />
+              Novo pedido
+            </RouterLink>
+            <RouterLink :to="{ name: 'cliente-novo' }" class="btn btn-secondary flex-col gap-1 min-h-18 px-2 py-2 text-sm leading-tight text-center whitespace-normal">
+              <Icon name="user-plus" :size="22" />
+              Novo cliente
+            </RouterLink>
+            <RouterLink :to="{ name: 'agenda' }" class="btn btn-secondary flex-col gap-1 min-h-18 px-2 py-2 text-sm leading-tight text-center whitespace-normal">
+              <Icon name="calendar" :size="22" />
+              Agenda
+            </RouterLink>
+          </div>
+        </DesktopGrupo>
+
+        <section>
+          <div class="flex items-center justify-between mb-1 px-1">
+            <h2 class="section-title">Últimos pedidos</h2>
+            <RouterLink :to="{ name: 'pedidos' }" class="link inline-flex min-h-11 items-center">Ver todos</RouterLink>
+          </div>
+          <LoadingState v-if="loading" :rows="4" label="Carregando pedidos…" />
+          <div v-else-if="ultimosPedidos.length === 0" class="panel">
+            <EmptyState icon="orders" label="Nenhum pedido ainda" hint="Os pedidos que você criar aparecem aqui.">
+              <RouterLink :to="{ name: 'pedido-novo' }" class="btn btn-tonal btn-sm">Criar pedido</RouterLink>
+            </EmptyState>
+          </div>
+          <ul v-else class="list">
+            <li v-for="pedido in ultimosPedidos" :key="pedido.idpedido">
+              <RouterLink
+                :to="{ name: 'pedido-edit', params: { numpedido: pedido.numpedido } }"
+                class="list-row flex items-center justify-between gap-3"
+              >
+                <div class="min-w-0">
+                  <p class="text-[15px] font-medium leading-snug line-clamp-2">{{ pedido.fantasia }}</p>
+                  <p class="meta tabular-nums">Nº {{ pedido.numpedido }}, {{ mudadata(pedido.data) }}</p>
+                </div>
+                <div class="flex flex-col items-end gap-1 shrink-0">
+                  <p class="text-[15px] font-semibold tabular-nums">R$ {{ formatReal(pedido.total) }}</p>
+                  <StatusChip :status="pedido.status" :itens="pedido.itens" />
+                </div>
+              </RouterLink>
+            </li>
+          </ul>
+        </section>
+      </DesktopGrupo>
 
     </div>
   </AppShell>

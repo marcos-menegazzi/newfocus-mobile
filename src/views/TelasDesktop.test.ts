@@ -13,6 +13,7 @@ import OsView from './OsView.vue'
 import DiarioView from './DiarioView.vue'
 import DespesasView from './DespesasView.vue'
 import CadastroClienteView from './CadastroClienteView.vue'
+import HomeView from './HomeView.vue'
 
 const desktop = vi.hoisted(() => ({ useDesktop: vi.fn(() => true) }))
 vi.mock('../composables/useDesktop', () => desktop)
@@ -166,5 +167,25 @@ describe('duas colunas a partir de xl', () => {
     app!.unmount(); host.remove()
     await montar(DiarioView, 'Horários')
     expect(host.querySelector('.xl\\:grid')).toBeNull()
+  })
+})
+
+describe('Início', () => {
+  it('até 1280 px, conta, indicadores e atalhos | últimos pedidos', async () => {
+    await inserir('ped', { idpedido: 1, numpedido: '0000000001', clifor: 1, data: '2026-12-05', total: 120, status: 'F' })
+    await montar(HomeView, 'Últimos pedidos')
+    await vi.waitFor(() => expect(host.textContent).toContain('Alfa'))
+    expect(host.querySelector('.page')!.classList).toContain('desk:max-w-[80rem]')
+    const ultimos = secao('Últimos pedidos')
+    emColunas(host.querySelector('section[aria-label="Conta e sincronização"]')!, ultimos)
+    emColunas(host.querySelector('section[aria-labelledby="hero-title"]')!, ultimos)
+    const atalho = [...host.querySelectorAll('a')].find((a) => a.textContent?.includes('Novo cliente'))!
+    emColunas(atalho, ultimos)
+  })
+
+  it('sem pedidos, o estado vazio fica na coluna da direita', async () => {
+    await montar(HomeView, 'Nenhum pedido ainda')
+    const vazio = [...host.querySelectorAll('p')].find((p) => p.textContent?.includes('Nenhum pedido ainda'))!
+    emColunas(host.querySelector('section[aria-labelledby="hero-title"]')!, vazio)
   })
 })
