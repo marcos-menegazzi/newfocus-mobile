@@ -279,13 +279,17 @@ describe('Sincronizar', () => {
 describe('Configuração', () => {
   it('usa a largura de Pedidos, com o servidor numa linha e as informações em células', async () => {
     await montar(ConfigView, 'Servidor')
-    expect(host.querySelector('.page')!.className).toBe('page')
+    // Pela largura do conteúdo (sem o menu lateral), não da janela: com o menu fixo, entre
+    // 1024 e ~1200 px o título do servidor ficava com 0 px.
+    expect(host.querySelector('.page')!.className).toBe('page desk:@container')
     const servidor = secao('Servidor')
-    expect(servidor.classList).toContain('desk:lg:grid')
-    expect(servidor.classList).toContain('desk:lg:grid-cols-[minmax(0,1fr)_minmax(0,36rem)_auto]')
+    expect(servidor.classList).toContain('desk:@xl:grid')
+    expect(servidor.classList).toContain('desk:@xl:grid-cols-[minmax(0,1fr)_auto]')
+    expect(servidor.classList).toContain('desk:@4xl:grid-cols-[minmax(14rem,1fr)_minmax(0,36rem)_auto]')
+    expect(servidor.firstElementChild!.classList).toContain('desk:@xl:col-span-2')
     const dl = host.querySelector('dl')!
-    expect(dl.classList).toContain('desk:md:flex-wrap')
-    for (const celula of dl.children) expect(celula.classList).toContain('desk:md:flex-col')
+    expect(dl.classList).toContain('desk:@xl:flex-wrap')
+    for (const celula of dl.children) expect(celula.classList).toContain('desk:@xl:flex-col')
   })
 })
 

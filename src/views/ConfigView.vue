@@ -33,42 +33,44 @@ async function save() {
 
 <template>
   <AppShell title="Configuração">
-    <!-- Desktop: o servidor numa linha (título, campo e botão) e as informações em células lado a lado. -->
-    <div class="page">
-      <section class="panel p-4 space-y-4 desk:lg:grid desk:lg:grid-cols-[minmax(0,1fr)_minmax(0,36rem)_auto] desk:lg:items-start desk:lg:gap-x-6 desk:lg:space-y-0 desk:lg:px-5 desk:lg:py-5">
-        <div>
+    <!-- Desktop: pela largura do conteúdo (container, sem o menu lateral), não da janela. O servidor
+         fica com o título em cima e o campo ao lado do botão; com espaço, tudo numa linha. As
+         informações viram células lado a lado: 3 + 2 e, com espaço, as cinco numa linha. -->
+    <div class="page desk:@container">
+      <section class="panel p-4 space-y-4 desk:@xl:grid desk:@xl:grid-cols-[minmax(0,1fr)_auto] desk:@xl:items-start desk:@xl:gap-x-6 desk:@xl:gap-y-3 desk:@xl:space-y-0 desk:@xl:px-5 desk:@xl:py-5 desk:@4xl:grid-cols-[minmax(14rem,1fr)_minmax(0,36rem)_auto]">
+        <div class="desk:@xl:col-span-2 desk:@4xl:col-span-1">
           <h2 class="section-title">Servidor</h2>
           <p class="meta mt-0.5">Endereço usado para sincronizar e consultar o sistema.</p>
         </div>
         <label class="block">
-          <span class="label desk:lg:leading-5">Endereço do servidor</span>
+          <span class="label desk:@xl:leading-5">Endereço do servidor</span>
           <input v-model="form.server" type="text" inputmode="url" autocapitalize="off" autocorrect="off" class="input" :aria-invalid="!!erro" aria-describedby="erro-servidor" @input="erro = ''" />
           <FieldError id="erro-servidor" :msg="erro" />
         </label>
-        <button type="button" class="btn btn-primary w-full desk:lg:mt-[1.625rem] desk:lg:w-auto" :disabled="!alterado" @click="save">Salvar servidor</button>
+        <button type="button" class="btn btn-primary w-full desk:@xl:mt-[1.625rem] desk:@xl:w-auto" :disabled="!alterado" @click="save">Salvar servidor</button>
       </section>
 
-      <dl class="list desk:md:flex desk:md:flex-wrap desk:md:gap-px desk:md:divide-y-0 desk:md:bg-ink-100">
-        <div class="flex justify-between gap-4 px-4 py-3.5 desk:md:flex-1 desk:md:basis-44 desk:md:flex-col desk:md:justify-start desk:md:gap-1 desk:md:bg-surface">
+      <dl class="list desk:@xl:flex desk:@xl:flex-wrap desk:@xl:gap-px desk:@xl:divide-y-0 desk:@xl:bg-ink-100">
+        <div class="flex justify-between gap-4 px-4 py-3.5 desk:@xl:flex-1 desk:@xl:basis-[30%] desk:@xl:flex-col desk:@xl:justify-start desk:@xl:gap-1 desk:@xl:bg-surface desk:@5xl:basis-0">
           <dt class="text-ink-500">Usuário</dt>
           <dd class="font-medium">{{ auth.usuario?.usuario }}</dd>
         </div>
-        <div class="flex justify-between gap-4 px-4 py-3.5 desk:md:flex-1 desk:md:basis-44 desk:md:flex-col desk:md:justify-start desk:md:gap-1 desk:md:bg-surface">
+        <div class="flex justify-between gap-4 px-4 py-3.5 desk:@xl:flex-1 desk:@xl:basis-[30%] desk:@xl:flex-col desk:@xl:justify-start desk:@xl:gap-1 desk:@xl:bg-surface desk:@5xl:basis-0">
           <dt class="text-ink-500">Licenciada</dt>
           <dd class="font-medium tabular-nums">{{ auth.usuario?.codlic }}</dd>
         </div>
-        <div class="flex justify-between gap-4 px-4 py-3.5 desk:md:flex-1 desk:md:basis-44 desk:md:flex-col desk:md:justify-start desk:md:gap-1 desk:md:bg-surface">
+        <div class="flex justify-between gap-4 px-4 py-3.5 desk:@xl:flex-1 desk:@xl:basis-[30%] desk:@xl:flex-col desk:@xl:justify-start desk:@xl:gap-1 desk:@xl:bg-surface desk:@5xl:basis-0">
           <dt class="text-ink-500">ID do cliente</dt>
           <dd class="font-medium">{{ auth.usuario?.id }}</dd>
         </div>
-        <div class="flex justify-between gap-4 px-4 py-3.5 desk:md:flex-1 desk:md:basis-44 desk:md:flex-col desk:md:justify-start desk:md:gap-1 desk:md:bg-surface">
+        <div class="flex justify-between gap-4 px-4 py-3.5 desk:@xl:flex-1 desk:@xl:basis-[30%] desk:@xl:flex-col desk:@xl:justify-start desk:@xl:gap-1 desk:@xl:bg-surface desk:@5xl:basis-0">
           <dt class="text-ink-500">Versão do app</dt>
-          <dd class="text-right desk:md:text-left">
+          <dd class="text-right desk:@xl:text-left">
             <span class="font-medium tabular-nums">{{ APP_VERSION }}</span>
             <span class="meta block tabular-nums">compilada em {{ buildDate }}</span>
           </dd>
         </div>
-        <div class="flex justify-between gap-4 px-4 py-3.5 desk:md:flex-1 desk:md:basis-44 desk:md:flex-col desk:md:justify-start desk:md:gap-1 desk:md:bg-surface">
+        <div class="flex justify-between gap-4 px-4 py-3.5 desk:@xl:flex-1 desk:@xl:basis-[30%] desk:@xl:flex-col desk:@xl:justify-start desk:@xl:gap-1 desk:@xl:bg-surface desk:@5xl:basis-0">
           <dt class="text-ink-500">Versão no servidor</dt>
           <dd class="font-medium tabular-nums">{{ auth.usuario?.versao }}</dd>
         </div>
