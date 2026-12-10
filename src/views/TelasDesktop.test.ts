@@ -291,6 +291,13 @@ describe('Configuração', () => {
     expect(dl.classList).toContain('desk:@xl:flex-wrap')
     for (const celula of dl.children) expect(celula.classList).toContain('desk:@xl:flex-col')
   })
+
+  it('a versão do app tem o botão Verificar atualizações', async () => {
+    await montar(ConfigView, 'Servidor')
+    const versao = [...host.querySelectorAll('dl > div')].find((d) => d.textContent?.includes('Versão do app'))!
+    const botao = [...versao.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Verificar atualizações')
+    expect(botao).toBeDefined()
+  })
 })
 
 describe('Objetivos', () => {

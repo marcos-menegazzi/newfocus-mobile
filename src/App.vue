@@ -1,9 +1,13 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { App as Aparelho } from '@capacitor/app'
 import ConfirmDialog from './components/ConfirmDialog.vue'
 import Toast from './components/Toast.vue'
+import AvisoAtualizacao from './components/desktop/AvisoAtualizacao.vue'
+import { useAtualizacao } from './composables/useAtualizacao'
+import { ehDesktop } from './platform'
+import { registrarInstalacao } from './platform/atualizacao'
 import { useBackButton } from './composables/useBackButton'
 import { useToast } from './composables/useToast'
 import { useAuthStore } from './stores/auth'
@@ -11,6 +15,14 @@ import { useAuthStore } from './stores/auth'
 const { items, dispensar } = useToast()
 const auth = useAuthStore()
 const router = useRouter()
+
+// Desktop: procura versão nova ao abrir e informa a instalação ao servidor (também após o login).
+const desktop = ehDesktop()
+if (desktop) {
+  const { verificar } = useAtualizacao()
+  onMounted(() => verificar(false))
+  watch(() => auth.usuario?.usuario, (usuario) => registrarInstalacao(usuario), { immediate: true })
+}
 
 // Ao voltar de um detalhe ou trocar de aba, a tela continua como estava: busca, filtros,
 // página e rolagem.
@@ -35,4 +47,5 @@ useBackButton((canGoBack) => {
   </router-view>
   <Toast :items="items" @close="dispensar" />
   <ConfirmDialog />
+  <AvisoAtualizacao v-if="desktop" />
 </template>

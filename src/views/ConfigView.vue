@@ -7,10 +7,14 @@ import FieldError from '../components/FieldError.vue'
 import AvisoImportacao from '../components/AvisoImportacao.vue'
 import { useToast } from '../composables/useToast'
 import { APP_VERSION, buildDateLabel } from '../lib/appInfo'
+import { useDesktop } from '../composables/useDesktop'
+import { useAtualizacao } from '../composables/useAtualizacao'
 
 const auth = useAuthStore()
 const buildDate = buildDateLabel()
 const { notify } = useToast()
+const desktop = useDesktop()
+const { disponivel, verificacao, instalando, verificar, instalar } = useAtualizacao()
 const form = reactive({ server: auth.usuario?.server ?? '' })
 const erro = ref('')
 const alterado = computed(() => form.server.trim().toLowerCase() !== (auth.usuario?.server ?? ''))
@@ -68,6 +72,21 @@ async function save() {
           <dd class="text-right desk:@xl:text-left">
             <span class="font-medium tabular-nums">{{ APP_VERSION }}</span>
             <span class="meta block tabular-nums">compilada em {{ buildDate }}</span>
+            <!-- Só no desktop: o celular se atualiza pela loja. -->
+            <span v-if="desktop" class="mt-2 flex flex-col items-end gap-1.5 desk:@xl:items-start">
+              <button v-if="disponivel" type="button" class="btn btn-primary" :disabled="instalando" @click="instalar">
+                {{ instalando ? 'Instalando…' : 'Instalar e reiniciar' }}
+              </button>
+              <button v-else type="button" class="btn btn-secondary" :disabled="verificacao?.estado === 'verificando'" @click="verificar(true)">
+                Verificar atualizações
+              </button>
+              <span class="meta" role="status">
+                <template v-if="disponivel">Versão {{ disponivel.versao }} disponível</template>
+                <template v-else-if="verificacao?.estado === 'verificando'">Verificando…</template>
+                <template v-else-if="verificacao?.estado === 'em-dia'">Você está na versão mais recente.</template>
+                <template v-else-if="verificacao?.estado === 'falhou'">Não foi possível verificar: {{ verificacao.detalhe }}</template>
+              </span>
+            </span>
           </dd>
         </div>
         <div class="flex justify-between gap-4 px-4 py-3.5 desk:@xl:flex-1 desk:@xl:basis-[30%] desk:@xl:flex-col desk:@xl:justify-start desk:@xl:gap-1 desk:@xl:bg-surface desk:@5xl:basis-0">
