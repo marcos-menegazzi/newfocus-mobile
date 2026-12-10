@@ -20,11 +20,11 @@ async function request(url, token, { timeout = CHECK_TIMEOUT_MS, ...options } = 
 /** Um token recusado ou uma versão repetida apareceriam só depois de minutos de compilação. */
 export async function conferirAntesDeCompilar({ baseUrl, tokenAtualizacao, tokenPublicacao, versao }) {
   const latest = await request(`${baseUrl}/latest.json`, tokenAtualizacao);
-  if (latest.status === 401) throw new Error("o servidor recusou NEWFOCUS_UPDATER_TOKEN: use um token de atualização ativo");
+  if (latest.status === 401) throw new Error("o servidor recusou NEWFOCUS_UPDATER_TOKEN: use um token de atualização ativo, e confira o slug da aplicação em UPDATER_BASE_URL (slug errado também dá 401)");
   if (latest.status !== 200 && latest.status !== 204) throw new Error(`resposta inesperada de latest.json: ${latest.status}`);
 
   const published = await request(`${baseUrl}/versoes/${versao}`, tokenPublicacao);
-  if (published.status === 401) throw new Error("o servidor recusou NEWFOCUS_PUBLISH_TOKEN: use um token de publicação ativo");
+  if (published.status === 401) throw new Error("o servidor recusou NEWFOCUS_PUBLISH_TOKEN: use um token de publicação ativo, e confira o slug da aplicação em UPDATER_BASE_URL (slug errado também dá 401)");
   if (published.status === 204) throw new Error(`a versão ${versao} já foi publicada: escolha outro número`);
   if (published.status !== 404) throw new Error(`resposta inesperada ao consultar a versão: ${published.status}`);
 }

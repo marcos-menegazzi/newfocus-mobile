@@ -78,12 +78,12 @@ test("a check also passes when a previous version is being served", async () => 
 
 test("a check names the embedded token when the server refuses it", async () => {
   serverAnswers({ latest: 401 });
-  await assert.rejects(check, /NEWFOCUS_UPDATER_TOKEN/);
+  await assert.rejects(check, /NEWFOCUS_UPDATER_TOKEN.*slug/s);
 });
 
 test("a check names the publishing token when the server refuses it", async () => {
   serverAnswers({ version: 401 });
-  await assert.rejects(check, /NEWFOCUS_PUBLISH_TOKEN/);
+  await assert.rejects(check, /NEWFOCUS_PUBLISH_TOKEN.*slug/s);
 });
 
 test("a check refuses a version that was already published", async () => {

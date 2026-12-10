@@ -1,6 +1,8 @@
 //! Atualização automática (docs/desktop.md): só nos builds do `npm run desktop:release`, que
 //! recebem `plugins.updater` (chave pública e endpoint) na configuração.
 
+use std::time::Duration;
+
 use tauri::{AppHandle, Manager};
 use tauri_plugin_updater::UpdaterExt;
 
@@ -27,9 +29,17 @@ fn id_instalacao(app: &AppHandle) -> Option<String> {
     .ok()
 }
 
+/// Para conectar ao servidor.
+const LIMITE_CONEXAO: Duration = Duration::from_secs(15);
+/// Sem receber nada: um download parado vira erro em vez de deixar "Instalando…" para sempre.
+/// Não limita o total, que depende da velocidade da rede.
+const LIMITE_LEITURA: Duration = Duration::from_secs(60);
+
 /// Updater com o token da aplicação e o identificador da instalação (mandados também no download).
 fn updater(app: &AppHandle) -> tauri_plugin_updater::Result<tauri_plugin_updater::Updater> {
-  let mut builder = app.updater_builder();
+  let mut builder = app
+    .updater_builder()
+    .configure_client(|cliente| cliente.connect_timeout(LIMITE_CONEXAO).read_timeout(LIMITE_LEITURA));
   if let Some(token) = instalacao::TOKEN {
     builder = builder.header("Authorization", format!("Bearer {token}"))?;
   }

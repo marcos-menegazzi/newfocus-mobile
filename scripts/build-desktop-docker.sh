@@ -21,10 +21,12 @@ if [[ $# -ge 2 ]]; then
 fi
 
 # Chave de assinatura e token do updater só entram no container se definidos (nome sem valor:
-# o docker lê do ambiente, e o segredo não aparece na linha de comando).
+# o docker lê do ambiente, e o segredo não aparece na linha de comando). Definida e vazia também
+# entra: senha vazia é "chave sem senha"; sem a variável, o tauri pediria a senha num terminal
+# que o container não tem, e a assinatura falharia depois de toda a compilação.
 segredos=()
 for var in TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD NEWFOCUS_UPDATER_TOKEN; do
-  if [[ -n "${!var:-}" ]]; then segredos+=(-e "$var"); fi
+  if [[ -n "${!var+x}" ]]; then segredos+=(-e "$var"); fi
 done
 
 raiz="$(cd "$(dirname "$0")/.." && pwd)"
