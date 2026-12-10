@@ -1,14 +1,31 @@
 #!/usr/bin/env bash
 # Gera os instaladores desktop em containers: Linux (.deb) e Windows (.exe, NSIS x64).
-# Uso: scripts/build-desktop-docker.sh [linux|windows]
+# Uso: scripts/build-desktop-docker.sh [todos|linux|windows] [--config <arquivo>]
 # Sem argumento, gera ambos. Os arquivos são salvos em dist-desktop/.
+# --config (usado pelo npm run desktop:release) repassa a configuração do updater ao tauri build;
+# com ela saem também as assinaturas (.sig), feitas com TAURI_SIGNING_PRIVATE_KEY do ambiente.
 set -euo pipefail
 
 alvo="${1:-todos}"
 if [[ "$alvo" != "todos" && "$alvo" != "linux" && "$alvo" != "windows" ]]; then
-  echo "Uso: $0 [linux|windows]" >&2
+  echo "Uso: $0 [todos|linux|windows] [--config <arquivo>]" >&2
   exit 2
 fi
+config=""
+if [[ $# -ge 2 ]]; then
+  if [[ "$2" != "--config" || -z "${3:-}" ]]; then
+    echo "Uso: $0 [todos|linux|windows] [--config <arquivo>]" >&2
+    exit 2
+  fi
+  config="--config $3"
+fi
+
+# Chave de assinatura e token do updater só entram no container se definidos (nome sem valor:
+# o docker lê do ambiente, e o segredo não aparece na linha de comando).
+segredos=()
+for var in TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD NEWFOCUS_UPDATER_TOKEN; do
+  if [[ -n "${!var:-}" ]]; then segredos+=(-e "$var"); fi
+done
 
 raiz="$(cd "$(dirname "$0")/.." && pwd)"
 saida="$raiz/dist-desktop"
@@ -34,6 +51,7 @@ construir() {
     -e CARGO_TARGET_DIR=/target \
     -e XWIN_CACHE_DIR=/xwin \
     -e UID_HOST="$(id -u)" -e GID_HOST="$(id -g)" \
+    "${segredos[@]}" \
     "$imagem" bash -euo pipefail -c "$copiar
       $comandos
       chown \"\$UID_HOST:\$GID_HOST\" /out/*"
@@ -44,9 +62,9 @@ if [[ "$alvo" == "todos" || "$alvo" == "linux" ]]; then
   # seria copiado junto. Em dist-desktop/ também fica só o .deb desta versão.
   construir linux ubuntu:22.04 '
     rm -rf /target/release/bundle/deb
-    npx tauri build --bundles deb
-    rm -f /out/*.deb
-    cp /target/release/bundle/deb/*.deb /out/'
+    npx tauri build --bundles deb '"$config"'
+    rm -f /out/*.deb /out/*.deb.sig
+    cp /target/release/bundle/deb/*.deb* /out/'
 fi
 
 if [[ "$alvo" == "todos" || "$alvo" == "windows" ]]; then
@@ -56,9 +74,9 @@ if [[ "$alvo" == "todos" || "$alvo" == "windows" ]]; then
     rm -f /xwin/clang-cl
     # Como no .deb: só o instalador desta versão, sem o de builds anteriores.
     rm -rf /target/x86_64-pc-windows-msvc/release/bundle/nsis
-    npx tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis
-    rm -f /out/*.exe
-    cp /target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe /out/'
+    npx tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis '"$config"'
+    rm -f /out/*.exe /out/*.exe.sig
+    cp /target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe* /out/'
 fi
 
 ls -la "$saida"

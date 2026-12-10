@@ -85,6 +85,53 @@ Para gerar somente um instalador, use `npm run desktop:build:deb` ou
 
 Outras opções: o instalador do Windows também pode ser gerado no próprio Windows ou pelo GitHub Actions (workflow **Desktop (Tauri)**, por execução manual ou por tag `desktop-v*`). O `npm run desktop:build:local` gera os instaladores da própria máquina (no Linux, `.deb` e AppImage; no Windows, `.exe`), sem Docker.
 
+## Atualização automática
+
+O app desktop verifica ao abrir se há versão nova no servidor de atualizações (API do pix-receiver, **Aplicações externas**). Se houver, mostra no canto da tela "Versão X disponível", com **Depois** e **Instalar e reiniciar**. Na Configuração, junto da versão do app, **Verificar atualizações** repete a verificação e diz se está em dia ou por que falhou. Antes de instalar, se houver clientes, pedidos ou visitas não sincronizados, o app avisa: eles ficam no banco e são enviados na próxima sincronização. O updater confere a assinatura do pacote antes de instalar. No Linux, o `.deb` pede a senha de administrador. No Windows, o instalador roda sem perguntas e o app reinicia.
+
+Só os builds do `npm run desktop:release` têm updater. Ele vem na configuração `src-tauri/release.conf.json`, gerada pelo release e fora do git. O `npm run desktop:build` gera pacotes sem updater: nada aparece, e **Verificar atualizações** responde "em dia". Quem instalou um build sem updater precisa instalar à mão, uma vez, o primeiro pacote gerado pelo release.
+
+### Uma vez: chaves e tokens
+
+1. Par de chaves de assinatura das atualizações (a senha é pedida na geração):
+
+   ```bash
+   npx tauri signer generate -w ~/.tauri/newfocus.key
+   ```
+
+   Guarde a chave privada **e** a senha num cofre de senhas e numa cópia offline, nunca no repositório. Sem elas, os apps instalados não aceitam mais nenhuma atualização, e só reinstalando à mão.
+2. No servidor, em **Aplicações externas**, crie a aplicação e dois tokens: um de **atualização** e um de **publicação**.
+3. Na raiz do projeto, crie `.env.release.local` (ignorado pelo git):
+
+   ```bash
+   NEWFOCUS_UPDATER_TOKEN=...      # token de atualização: vai embutido no app
+   NEWFOCUS_PUBLISH_TOKEN=...      # token de publicação: nunca sai desta máquina
+   UPDATER_BASE_URL=https://pix.voltplus.com.br/api/apps/<slug>   # padrão: .../apps/newfocus
+   # UPDATER_KEY_FILE=~/.tauri/newfocus.key                       # padrão
+   # TAURI_SIGNING_PRIVATE_KEY_PASSWORD=...                       # se faltar, é perguntada
+   ```
+
+### A cada versão
+
+```bash
+npm run desktop:release -- "Notas opcionais"
+```
+
+Usa a versão do `package.json`. Para publicar outra, aumente antes o `version` (o Tauri lê de lá) e faça o commit. Na ordem, o comando:
+
+1. Confere os tokens e a chave, e testa a senha.
+2. Pergunta ao servidor se a versão já foi publicada. Se já foi, para antes de compilar.
+3. Gera o `release.conf.json` e compila no Docker o `.deb` e o `.exe` com as assinaturas (`.sig`), em `dist-desktop/`.
+4. Envia tudo ao servidor.
+
+**Os apps instalados recebem a versão assim que o envio termina.** O comando não muda a versão nem faz commit. Se o envio falhar, confira a versão no servidor. Se ela não estiver lá, rode de novo ou envie pela tela os arquivos de `dist-desktop/`. Os testes do envio rodam com `npm run test:release`.
+
+O token de atualização vai embutido no app. Se ele for revogado, os apps que o têm param de receber atualizações. Para trocar sem perder ninguém, publique uma versão com o token novo, acompanhe as instalações e só então revogue o antigo. O token de publicação sozinho não instala nada, porque o app recusa pacote sem a assinatura da chave privada. Mesmo assim, revogue-o se vazar.
+
+### Dados enviados pelo app
+
+Nos builds com token, ao abrir e depois do login, o app envia em segundo plano (5 s de limite, falhas ignoradas) o identificador da instalação, a versão, o sistema, o nome da máquina e o usuário. O identificador é um UUID guardado em `installation-id`, na pasta de configuração do app. O servidor acrescenta o IP. Senhas e dados de pedidos não são enviados.
+
 ## Onde ficam os dados
 
 | | Linux | Windows |
@@ -100,6 +147,6 @@ Os dados do app Electron **não são importados**. Antes de instalar o novo app,
 
 ## Observações
 
-- **TLS:** o webservice SOAP dos clientes (IIS) só aceita TLS 1.2 com cifras CBC. Por isso o plugin HTTP usa `native-tls` (OpenSSL compilado junto no Linux, SChannel no Windows) em vez do rustls padrão. Veja `src-tauri/Cargo.toml`.
+- **TLS:** o webservice SOAP dos clientes (IIS) só aceita TLS 1.2 com cifras CBC. Por isso o plugin HTTP (e o updater, que compartilha o mesmo `reqwest`) usa `native-tls` (OpenSSL compilado junto no Linux, SChannel no Windows) em vez do rustls padrão. Veja `src-tauri/Cargo.toml`.
 - **Instalador sem assinatura:** sem certificado de assinatura de código, o Windows SmartScreen avisa na primeira execução ("Mais informações" → "Executar assim mesmo").
 - **Instância única:** abrir o app de novo traz a janela existente para frente.

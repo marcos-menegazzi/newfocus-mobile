@@ -16,7 +16,9 @@
     "desktop:build": "bash scripts/build-desktop-docker.sh",
     "desktop:build:deb": "bash scripts/build-desktop-docker.sh linux",
     "desktop:build:exe": "bash scripts/build-desktop-docker.sh windows",
-    "desktop:build:local": "tauri build"
+    "desktop:build:local": "tauri build",
+    "desktop:release": "node scripts/release/release.mjs",
+    "test:release": "node --test scripts/release/*.test.mjs"
   },
   "dependencies": {
     "@capacitor-community/file-opener": "^8.0.1",
