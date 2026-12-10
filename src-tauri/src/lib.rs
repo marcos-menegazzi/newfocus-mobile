@@ -1,5 +1,7 @@
+mod atualizacao;
 mod comandos;
 mod db;
+mod instalacao;
 
 use std::sync::Mutex;
 
@@ -7,7 +9,12 @@ use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-  let builder = tauri::Builder::default();
+  let context = tauri::generate_context!();
+  let mut builder = tauri::Builder::default();
+  // O plugin exige a chave pública para iniciar: só é registrado nos builds de release.
+  if atualizacao::configurado(context.config()) {
+    builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+  }
 
   // Abrir o app de novo foca a janela existente: duas instâncias no mesmo banco não.
   #[cfg(any(target_os = "windows", target_os = "linux"))]
@@ -27,6 +34,9 @@ pub fn run() {
       comandos::db_run,
       comandos::db_execute,
       comandos::db_batch,
+      atualizacao::check_update,
+      atualizacao::install_update,
+      atualizacao::report_installation,
     ])
     .setup(|app| {
       // Pasta local (no Windows, %LOCALAPPDATA%): o SQLite em WAL não funciona em perfil
@@ -43,6 +53,6 @@ pub fn run() {
       }
       Ok(())
     })
-    .run(tauri::generate_context!())
+    .run(context)
     .expect("error while building tauri application");
 }

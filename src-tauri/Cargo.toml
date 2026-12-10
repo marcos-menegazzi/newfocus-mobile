@@ -28,6 +28,9 @@ tauri-plugin-log = "2"
 tauri-plugin-http = { version = "2.9.0", default-features = false, features = ["native-tls-vendored", "http2", "charset", "system-proxy", "cookies"] }
 tauri-plugin-fs = "2.7.1"
 tauri-plugin-opener = "2.7.3"
+# TLS nativo também no updater: o rustls dele mudaria o backend do reqwest que o SOAP usa.
+tauri-plugin-updater = { version = "2.14.1", default-features = false, features = ["native-tls-vendored", "system-proxy"] }
+uuid = { version = "1.18", features = ["v4"] }
 rusqlite = { version = "0.43.0", features = ["bundled"] }
 
 [target.'cfg(any(target_os = "windows", target_os = "linux"))'.dependencies]

@@ -34,3 +34,6 @@ dist-desktop/
 
 # Capturas de tela do mobile (scripts/capturas-mobile.sh)
 capturas/
+
+# Configuração do updater gerada pelo npm run desktop:release
+src-tauri/release.conf.json
